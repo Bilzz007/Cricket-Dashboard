@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Builder Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            border: none;
+            background: #f0f0f0;
+            color: #666;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .item-list {
+            margin-top: 20px;
+        }
+
+        .item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .item h4 {
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .item p {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .item-actions {
+            margin-top: 10px;
+        }
+
+        .preview {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            max-height: 800px;
+            overflow-y: auto;
+        }
+
+        .preview h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.5rem;
+        }
+
+        .preview h4 {
+            color: #333;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+
+        .preview-section {
+            margin-bottom: 20px;
+        }
+
+        .preview-item {
+            margin-bottom: 15px;
+        }
+
+        .preview-item h5 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .preview-item p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .version-selector {
+            margin-bottom: 20px;
+        }
+
+        .versions-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .version-card {
+            background: #f9f9f9;
+            padding: 15px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .version-card:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .version-card.active {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .version-card h5 {
+            margin-bottom: 5px;
+        }
+
+        .version-card p {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .version-card.active p {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .skill-tag {
+            background: #f0f4ff;
+            color: #667eea;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .skill-tag .remove {
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .export-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 20px 30px;
+            border-radius: 8px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            display: none;
+            animation: slideIn 0.3s;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            display: block;
+        }
+
+        .notification.success {
+            border-left: 4px solid #10b981;
+        }
+
+        .notification.error {
+            border-left: 4px solid #ef4444;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .two-column {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 Resume Builder Dashboard</h1>
+            <p>Create and manage customized resumes for different job applications</p>
+        </div>
+
+        <!-- Version Selector -->
+        <div class="panel">
+            <div class="version-selector">
+                <h2>📋 Resume Versions</h2>
+                <div class="versions-list" id="versionsList">
+                    <div class="version-card active" data-version="master">
+                        <h5>Master Resume</h5>
+                        <p>Complete version with all details</p>
+                    </div>
+                </div>
+                <div style="margin-top: 20px;">
+                    <input type="text" id="newVersionName" placeholder="Enter new version name (e.g., Software Engineer, Marketing Manager)">
+                    <button class="btn btn-primary" onclick="createVersion()">➕ Create New Version</button>
+                    <button class="btn btn-danger" onclick="deleteVersion()">🗑️ Delete Current Version</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <!-- Editor Panel -->
+            <div class="panel">
+                <h2>✏️ Edit Resume</h2>
+                
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="switchTab('personal')">Personal Info</button>
+                    <button class="tab-btn" onclick="switchTab('summary')">Summary</button>
+                    <button class="tab-btn" onclick="switchTab('experience')">Experience</button>
+                    <button class="tab-btn" onclick="switchTab('education')">Education</button>
+                    <button class="tab-btn" onclick="switchTab('skills')">Skills</button>
+                    <button class="tab-btn" onclick="switchTab('projects')">Projects</button>
+                    <button class="tab-btn" onclick="switchTab('certifications')">Certifications</button>
+                </div>
+
+                <!-- Personal Info Tab -->
+                <div class="tab-content active" id="personal">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="fullName" placeholder="John Doe">
+                    </div>
+                    <div class="two-column">
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="email" placeholder="john@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="tel" id="phone" placeholder="+1 234 567 8900">
+                        </div>
+                    </div>
+                    <div class="two-column">
+                        <div class="form-group">
+                            <label>LinkedIn</label>
+                            <input type="text" id="linkedin" placeholder="linkedin.com/in/johndoe">
+                        </div>
+                        <div class="form-group">
+                            <label>GitHub</label>
+                            <input type="text" id="github" placeholder="github.com/johndoe">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Location</label>
+                        <input type="text" id="location" placeholder="New York, NY">
+                    </div>
+                    <button class="btn btn-primary" onclick="saveData()">💾 Save Changes</button>
+                </div>
+
+                <!-- Summary Tab -->
+                <div class="tab-content" id="summary">
+                    <div class="form-group">
+                        <label>Professional Summary</label>
+                        <textarea id="summaryText" placeholder="Write a compelling professional summary..." rows="8"></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="saveData()">💾 Save Changes</button>
+                </div>
+
+                <!-- Experience Tab -->
+                <div class="tab-content" id="experience">
+                    <div class="form-group">
+                        <label>Job Title</label>
+                        <input type="text" id="expTitle" placeholder="Senior Software Engineer">
+                    </div>
+                    <div class="two-column">
+                        <div class="form-group">
+                            <label>Company</label>
+                            <input type="text" id="expCompany" placeholder="Tech Corp">
+                        </div>
+                        <div class="form-group">
+                            <label>Location</label>
+                            <input type="text" id="expLocation" placeholder="San Francisco, CA">
+                        </div>
+                    </div>
+                    <div class="two-column">
+                        <div class="form-group">
+                            <label>Start Date</label>
+                            <input type="month" id="expStart">
+                        </div>
+                        <div class="form-group">
+                            <label>End Date</label>
+                            <input type="month" id="expEnd" placeholder="Leave empty if current">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Description & Achievements (one per line)</label>
+                        <textarea id="expDescription" placeholder="• Led team of 5 developers&#10;• Increased system performance by 40%&#10;• Implemented CI/CD pipeline" rows="6"></textarea>
+                    </div>
+                    <button class="btn btn-success" onclick="addExperience()">➕ Add Experience</button>
+                    
+                    <div class="item-list" id="experienceList"></div>
+                </div>
+
+                <!-- Education Tab -->
+                <div class="tab-content" id="education">
+                    <div class="form-group">
+                        <label>Degree</label>
+                        <input type="text" id="eduDegree" placeholder="Bachelor of Science in Computer Science">
+                    </div>
+                    <div class="two-column">
+                        <div class="form-group">
+                            <label>Institution</label>
+                            <input type="text" id="eduInstitution" placeholder="University Name">
+                        </div>
+                        <div class="form-group">
+                            <label>Location</label>
+                            <input type="text" id="eduLocation" placeholder="Boston, MA">
+                        </div>
+                    </div>
+                    <div class="two-column">
+                        <div class="form-group">
+                            <label>Graduation Year</label>
+                            <input type="text" id="eduYear" placeholder="2020">
+                        </div>
+                        <div class="form-group">
+                            <label>GPA (optional)</label>
+                            <input type="text" id="eduGpa" placeholder="3.8/4.0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Additional Details</label>
+                        <textarea id="eduDetails" placeholder="Honors, relevant coursework, etc." rows="3"></textarea>
+                    </div>
+                    <button class="btn btn-success" onclick="addEducation()">➕ Add Education</button>
+                    
+                    <div class="item-list" id="educationList"></div>
+                </div>
+
+                <!-- Skills Tab -->
+                <div class="tab-content" id="skills">
+                    <div class="form-group">
+                        <label>Add Skills (press Enter after each skill)</label>
+                        <input type="text" id="skillInput" placeholder="e.g., JavaScript, Python, React">
+                    </div>
+                    
+                    <div class="skills-grid" id="skillsList"></div>
+                </div>
+
+                <!-- Projects Tab -->
+                <div class="tab-content" id="projects">
+                    <div class="form-group">
+                        <label>Project Name</label>
+                        <input type="text" id="projName" placeholder="E-commerce Platform">
+                    </div>
+                    <div class="two-column">
+                        <div class="form-group">
+                            <label>Technologies</label>
+                            <input type="text" id="projTech" placeholder="React, Node.js, MongoDB">
+                        </div>
+                        <div class="form-group">
+                            <label>Link (optional)</label>
+                            <input type="text" id="projLink" placeholder="https://github.com/...">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="projDescription" placeholder="Describe the project and your contributions..." rows="4"></textarea>
+                    </div>
+                    <button class="btn btn-success" onclick="addProject()">➕ Add Project</button>
+                    
+                    <div class="item-list" id="projectsList"></div>
+                </div>
+
+                <!-- Certifications Tab -->
+                <div class="tab-content" id="certifications">
+                    <div class="form-group">
+                        <label>Certification Name</label>
+                        <input type="text" id="certName" placeholder="AWS Certified Solutions Architect">
+                    </div>
+                    <div class="two-column">
+                        <div class="form-group">
+                            <label>Issuing Organization</label>
+                            <input type="text" id="certOrg" placeholder="Amazon Web Services">
+                        </div>
+                        <div class="form-group">
+                            <label>Date Obtained</label>
+                            <input type="month" id="certDate">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Credential ID (optional)</label>
+                        <input type="text" id="certId" placeholder="ABC123XYZ">
+                    </div>
+                    <button class="btn btn-success" onclick="addCertification()">➕ Add Certification</button>
+                    
+                    <div class="item-list" id="certificationsList"></div>
+                </div>
+            </div>
+
+            <!-- Preview Panel -->
+            <div class="panel">
+                <h2>👁️ Resume Preview</h2>
+                <div class="export-options">
+                    <button class="btn btn-primary" onclick="exportHTML()">📄 Export as HTML</button>
+                    <button class="btn btn-secondary" onclick="exportJSON()">💾 Export as JSON</button>
+                    <button class="btn btn-secondary" onclick="printResume()">🖨️ Print / Save as PDF</button>
+                </div>
+                
+                <div class="preview" id="resumePreview">
+                    <div class="preview-section">
+                        <h3 id="previewName">Your Name</h3>
+                        <p id="previewContact"></p>
+                    </div>
+                    
+                    <div class="preview-section" id="previewSummarySection" style="display:none;">
+                        <h4>Professional Summary</h4>
+                        <p id="previewSummary"></p>
+                    </div>
+                    
+                    <div class="preview-section" id="previewExperienceSection" style="display:none;">
+                        <h4>Professional Experience</h4>
+                        <div id="previewExperience"></div>
+                    </div>
+                    
+                    <div class="preview-section" id="previewEducationSection" style="display:none;">
+                        <h4>Education</h4>
+                        <div id="previewEducation"></div>
+                    </div>
+                    
+                    <div class="preview-section" id="previewSkillsSection" style="display:none;">
+                        <h4>Skills</h4>
+                        <div id="previewSkills"></div>
+                    </div>
+                    
+                    <div class="preview-section" id="previewProjectsSection" style="display:none;">
+                        <h4>Projects</h4>
+                        <div id="previewProjects"></div>
+                    </div>
+                    
+                    <div class="preview-section" id="previewCertificationsSection" style="display:none;">
+                        <h4>Certifications</h4>
+                        <div id="previewCertifications"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // Data structure
+        let resumeData = {
+            versions: {
+                master: {
+                    personal: {
+                        fullName: '',
+                        email: '',
+                        phone: '',
+                        linkedin: '',
+                        github: '',
+                        location: ''
+                    },
+                    summary: '',
+                    experience: [],
+                    education: [],
+                    skills: [],
+                    projects: [],
+                    certifications: []
+                }
+            },
+            currentVersion: 'master'
+        };
+
+        // Load data from localStorage on page load
+        window.onload = function() {
+            loadFromStorage();
+            renderVersions();
+            updatePreview();
+            
+            // Add event listener for skill input
+            document.getElementById('skillInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addSkill();
+                }
+            });
+
+            // Auto-save on input changes
+            const inputs = document.querySelectorAll('input, textarea');
+            inputs.forEach(input => {
+                input.addEventListener('blur', saveData);
+            });
+        };
+
+        function loadFromStorage() {
+            const stored = localStorage.getItem('resumeData');
+            if (stored) {
+                resumeData = JSON.parse(stored);
+                loadCurrentVersion();
+            }
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('resumeData', JSON.stringify(resumeData));
+        }
+
+        function getCurrentData() {
+            return resumeData.versions[resumeData.currentVersion];
+        }
+
+        function switchTab(tabName) {
+            // Update tab buttons
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Update tab content
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+
+            // Load data for this tab
+            loadCurrentVersion();
+        }
+
+        function loadCurrentVersion() {
+            const data = getCurrentData();
+            
+            // Load personal info
+            document.getElementById('fullName').value = data.personal.fullName || '';
+            document.getElementById('email').value = data.personal.email || '';
+            document.getElementById('phone').value = data.personal.phone || '';
+            document.getElementById('linkedin').value = data.personal.linkedin || '';
+            document.getElementById('github').value = data.personal.github || '';
+            document.getElementById('location').value = data.personal.location || '';
+            
+            // Load summary
+            document.getElementById('summaryText').value = data.summary || '';
+            
+            // Load lists
+            renderExperienceList();
+            renderEducationList();
+            renderSkillsList();
+            renderProjectsList();
+            renderCertificationsList();
+            
+            updatePreview();
+        }
+
+        function saveData() {
+            const data = getCurrentData();
+            
+            // Save personal info
+            data.personal.fullName = document.getElementById('fullName').value;
+            data.personal.email = document.getElementById('email').value;
+            data.personal.phone = document.getElementById('phone').value;
+            data.personal.linkedin = document.getElementById('linkedin').value;
+            data.personal.github = document.getElementById('github').value;
+            data.personal.location = document.getElementById('location').value;
+            
+            // Save summary
+            data.summary = document.getElementById('summaryText').value;
+            
+            saveToStorage();
+            updatePreview();
+            showNotification('Changes saved successfully!', 'success');
+        }
+
+        // Experience functions
+        function addExperience() {
+            const data = getCurrentData();
+            const exp = {
+                title: document.getElementById('expTitle').value,
+                company: document.getElementById('expCompany').value,
+                location: document.getElementById('expLocation').value,
+                startDate: document.getElementById('expStart').value,
+                endDate: document.getElementById('expEnd').value || 'Present',
+                description: document.getElementById('expDescription').value
+            };
+            
+            if (!exp.title || !exp.company) {
+                showNotification('Please fill in title and company', 'error');
+                return;
+            }
+            
+            data.experience.push(exp);
+            
+            // Clear form
+            document.getElementById('expTitle').value = '';
+            document.getElementById('expCompany').value = '';
+            document.getElementById('expLocation').value = '';
+            document.getElementById('expStart').value = '';
+            document.getElementById('expEnd').value = '';
+            document.getElementById('expDescription').value = '';
+            
+            saveToStorage();
+            renderExperienceList();
+            updatePreview();
+            showNotification('Experience added successfully!', 'success');
+        }
+
+        function renderExperienceList() {
+            const data = getCurrentData();
+            const list = document.getElementById('experienceList');
+            list.innerHTML = '';
+            
+            data.experience.forEach((exp, index) => {
+                const item = document.createElement('div');
+                item.className = 'item';
+                item.innerHTML = `
+                    <h4>${exp.title} at ${exp.company}</h4>
+                    <p>${exp.location} | ${formatDate(exp.startDate)} - ${exp.endDate === 'Present' ? 'Present' : formatDate(exp.endDate)}</p>
+                    <p>${exp.description.substring(0, 100)}...</p>
+                    <div class="item-actions">
+                        <button class="btn btn-danger btn-sm" onclick="removeExperience(${index})">Remove</button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function removeExperience(index) {
+            const data = getCurrentData();
+            data.experience.splice(index, 1);
+            saveToStorage();
+            renderExperienceList();
+            updatePreview();
+            showNotification('Experience removed', 'success');
+        }
+
+        // Education functions
+        function addEducation() {
+            const data = getCurrentData();
+            const edu = {
+                degree: document.getElementById('eduDegree').value,
+                institution: document.getElementById('eduInstitution').value,
+                location: document.getElementById('eduLocation').value,
+                year: document.getElementById('eduYear').value,
+                gpa: document.getElementById('eduGpa').value,
+                details: document.getElementById('eduDetails').value
+            };
+            
+            if (!edu.degree || !edu.institution) {
+                showNotification('Please fill in degree and institution', 'error');
+                return;
+            }
+            
+            data.education.push(edu);
+            
+            // Clear form
+            document.getElementById('eduDegree').value = '';
+            document.getElementById('eduInstitution').value = '';
+            document.getElementById('eduLocation').value = '';
+            document.getElementById('eduYear').value = '';
+            document.getElementById('eduGpa').value = '';
+            document.getElementById('eduDetails').value = '';
+            
+            saveToStorage();
+            renderEducationList();
+            updatePreview();
+            showNotification('Education added successfully!', 'success');
+        }
+
+        function renderEducationList() {
+            const data = getCurrentData();
+            const list = document.getElementById('educationList');
+            list.innerHTML = '';
+            
+            data.education.forEach((edu, index) => {
+                const item = document.createElement('div');
+                item.className = 'item';
+                item.innerHTML = `
+                    <h4>${edu.degree}</h4>
+                    <p>${edu.institution} | ${edu.location} | ${edu.year}</p>
+                    ${edu.gpa ? `<p>GPA: ${edu.gpa}</p>` : ''}
+                    <div class="item-actions">
+                        <button class="btn btn-danger btn-sm" onclick="removeEducation(${index})">Remove</button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function removeEducation(index) {
+            const data = getCurrentData();
+            data.education.splice(index, 1);
+            saveToStorage();
+            renderEducationList();
+            updatePreview();
+            showNotification('Education removed', 'success');
+        }
+
+        // Skills functions
+        function addSkill() {
+            const data = getCurrentData();
+            const input = document.getElementById('skillInput');
+            const skill = input.value.trim();
+            
+            if (skill && !data.skills.includes(skill)) {
+                data.skills.push(skill);
+                input.value = '';
+                saveToStorage();
+                renderSkillsList();
+                updatePreview();
+            }
+        }
+
+        function renderSkillsList() {
+            const data = getCurrentData();
+            const list = document.getElementById('skillsList');
+            list.innerHTML = '';
+            
+            data.skills.forEach((skill, index) => {
+                const tag = document.createElement('div');
+                tag.className = 'skill-tag';
+                tag.innerHTML = `
+                    ${skill}
+                    <span class="remove" onclick="removeSkill(${index})">×</span>
+                `;
+                list.appendChild(tag);
+            });
+        }
+
+        function removeSkill(index) {
+            const data = getCurrentData();
+            data.skills.splice(index, 1);
+            saveToStorage();
+            renderSkillsList();
+            updatePreview();
+        }
+
+        // Projects functions
+        function addProject() {
+            const data = getCurrentData();
+            const proj = {
+                name: document.getElementById('projName').value,
+                technologies: document.getElementById('projTech').value,
+                link: document.getElementById('projLink').value,
+                description: document.getElementById('projDescription').value
+            };
+            
+            if (!proj.name || !proj.description) {
+                showNotification('Please fill in project name and description', 'error');
+                return;
+            }
+            
+            data.projects.push(proj);
+            
+            // Clear form
+            document.getElementById('projName').value = '';
+            document.getElementById('projTech').value = '';
+            document.getElementById('projLink').value = '';
+            document.getElementById('projDescription').value = '';
+            
+            saveToStorage();
+            renderProjectsList();
+            updatePreview();
+            showNotification('Project added successfully!', 'success');
+        }
+
+        function renderProjectsList() {
+            const data = getCurrentData();
+            const list = document.getElementById('projectsList');
+            list.innerHTML = '';
+            
+            data.projects.forEach((proj, index) => {
+                const item = document.createElement('div');
+                item.className = 'item';
+                item.innerHTML = `
+                    <h4>${proj.name}</h4>
+                    <p><strong>Technologies:</strong> ${proj.technologies}</p>
+                    ${proj.link ? `<p><a href="${proj.link}" target="_blank">${proj.link}</a></p>` : ''}
+                    <p>${proj.description.substring(0, 100)}...</p>
+                    <div class="item-actions">
+                        <button class="btn btn-danger btn-sm" onclick="removeProject(${index})">Remove</button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function removeProject(index) {
+            const data = getCurrentData();
+            data.projects.splice(index, 1);
+            saveToStorage();
+            renderProjectsList();
+            updatePreview();
+            showNotification('Project removed', 'success');
+        }
+
+        // Certifications functions
+        function addCertification() {
+            const data = getCurrentData();
+            const cert = {
+                name: document.getElementById('certName').value,
+                organization: document.getElementById('certOrg').value,
+                date: document.getElementById('certDate').value,
+                credentialId: document.getElementById('certId').value
+            };
+            
+            if (!cert.name || !cert.organization) {
+                showNotification('Please fill in certification name and organization', 'error');
+                return;
+            }
+            
+            data.certifications.push(cert);
+            
+            // Clear form
+            document.getElementById('certName').value = '';
+            document.getElementById('certOrg').value = '';
+            document.getElementById('certDate').value = '';
+            document.getElementById('certId').value = '';
+            
+            saveToStorage();
+            renderCertificationsList();
+            updatePreview();
+            showNotification('Certification added successfully!', 'success');
+        }
+
+        function renderCertificationsList() {
+            const data = getCurrentData();
+            const list = document.getElementById('certificationsList');
+            list.innerHTML = '';
+            
+            data.certifications.forEach((cert, index) => {
+                const item = document.createElement('div');
+                item.className = 'item';
+                item.innerHTML = `
+                    <h4>${cert.name}</h4>
+                    <p>${cert.organization} | ${formatDate(cert.date)}</p>
+                    ${cert.credentialId ? `<p>Credential ID: ${cert.credentialId}</p>` : ''}
+                    <div class="item-actions">
+                        <button class="btn btn-danger btn-sm" onclick="removeCertification(${index})">Remove</button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function removeCertification(index) {
+            const data = getCurrentData();
+            data.certifications.splice(index, 1);
+            saveToStorage();
+            renderCertificationsList();
+            updatePreview();
+            showNotification('Certification removed', 'success');
+        }
+
+        // Version management
+        function createVersion() {
+            const name = document.getElementById('newVersionName').value.trim();
+            if (!name) {
+                showNotification('Please enter a version name', 'error');
+                return;
+            }
+            
+            const versionKey = name.toLowerCase().replace(/\s+/g, '-');
+            if (resumeData.versions[versionKey]) {
+                showNotification('Version already exists', 'error');
+                return;
+            }
+            
+            // Clone master version
+            resumeData.versions[versionKey] = JSON.parse(JSON.stringify(resumeData.versions.master));
+            resumeData.currentVersion = versionKey;
+            
+            document.getElementById('newVersionName').value = '';
+            saveToStorage();
+            renderVersions();
+            loadCurrentVersion();
+            showNotification('Version created successfully!', 'success');
+        }
+
+        function deleteVersion() {
+            if (resumeData.currentVersion === 'master') {
+                showNotification('Cannot delete master version', 'error');
+                return;
+            }
+            
+            if (confirm('Are you sure you want to delete this version?')) {
+                delete resumeData.versions[resumeData.currentVersion];
+                resumeData.currentVersion = 'master';
+                saveToStorage();
+                renderVersions();
+                loadCurrentVersion();
+                showNotification('Version deleted', 'success');
+            }
+        }
+
+        function switchVersion(versionKey) {
+            resumeData.currentVersion = versionKey;
+            saveToStorage();
+            renderVersions();
+            loadCurrentVersion();
+        }
+
+        function renderVersions() {
+            const list = document.getElementById('versionsList');
+            list.innerHTML = '';
+            
+            for (const [key, data] of Object.entries(resumeData.versions)) {
+                const card = document.createElement('div');
+                card.className = 'version-card' + (key === resumeData.currentVersion ? ' active' : '');
+                card.setAttribute('data-version', key);
+                card.onclick = () => switchVersion(key);
+                
+                const displayName = key === 'master' ? 'Master Resume' : key.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+                card.innerHTML = `
+                    <h5>${displayName}</h5>
+                    <p>${key === 'master' ? 'Complete version with all details' : 'Customized version'}</p>
+                `;
+                list.appendChild(card);
+            }
+        }
+
+        // Preview functions
+        function updatePreview() {
+            const data = getCurrentData();
+            
+            // Personal info
+            document.getElementById('previewName').textContent = data.personal.fullName || 'Your Name';
+            
+            const contact = [];
+            if (data.personal.email) contact.push(data.personal.email);
+            if (data.personal.phone) contact.push(data.personal.phone);
+            if (data.personal.location) contact.push(data.personal.location);
+            if (data.personal.linkedin) contact.push(data.personal.linkedin);
+            if (data.personal.github) contact.push(data.personal.github);
+            document.getElementById('previewContact').textContent = contact.join(' | ');
+            
+            // Summary
+            const summarySection = document.getElementById('previewSummarySection');
+            if (data.summary) {
+                summarySection.style.display = 'block';
+                document.getElementById('previewSummary').textContent = data.summary;
+            } else {
+                summarySection.style.display = 'none';
+            }
+            
+            // Experience
+            const expSection = document.getElementById('previewExperienceSection');
+            const expDiv = document.getElementById('previewExperience');
+            if (data.experience.length > 0) {
+                expSection.style.display = 'block';
+                expDiv.innerHTML = '';
+                data.experience.forEach(exp => {
+                    const item = document.createElement('div');
+                    item.className = 'preview-item';
+                    item.innerHTML = `
+                        <h5>${exp.title} - ${exp.company}</h5>
+                        <p><em>${exp.location} | ${formatDate(exp.startDate)} - ${exp.endDate === 'Present' ? 'Present' : formatDate(exp.endDate)}</em></p>
+                        <p>${exp.description.split('\n').map(line => line.trim()).filter(line => line).join('<br>')}</p>
+                    `;
+                    expDiv.appendChild(item);
+                });
+            } else {
+                expSection.style.display = 'none';
+            }
+            
+            // Education
+            const eduSection = document.getElementById('previewEducationSection');
+            const eduDiv = document.getElementById('previewEducation');
+            if (data.education.length > 0) {
+                eduSection.style.display = 'block';
+                eduDiv.innerHTML = '';
+                data.education.forEach(edu => {
+                    const item = document.createElement('div');
+                    item.className = 'preview-item';
+                    item.innerHTML = `
+                        <h5>${edu.degree}</h5>
+                        <p><em>${edu.institution}, ${edu.location} | ${edu.year}</em></p>
+                        ${edu.gpa ? `<p>GPA: ${edu.gpa}</p>` : ''}
+                        ${edu.details ? `<p>${edu.details}</p>` : ''}
+                    `;
+                    eduDiv.appendChild(item);
+                });
+            } else {
+                eduSection.style.display = 'none';
+            }
+            
+            // Skills
+            const skillsSection = document.getElementById('previewSkillsSection');
+            const skillsDiv = document.getElementById('previewSkills');
+            if (data.skills.length > 0) {
+                skillsSection.style.display = 'block';
+                skillsDiv.innerHTML = '<p>' + data.skills.join(' • ') + '</p>';
+            } else {
+                skillsSection.style.display = 'none';
+            }
+            
+            // Projects
+            const projSection = document.getElementById('previewProjectsSection');
+            const projDiv = document.getElementById('previewProjects');
+            if (data.projects.length > 0) {
+                projSection.style.display = 'block';
+                projDiv.innerHTML = '';
+                data.projects.forEach(proj => {
+                    const item = document.createElement('div');
+                    item.className = 'preview-item';
+                    item.innerHTML = `
+                        <h5>${proj.name}</h5>
+                        <p><em>Technologies: ${proj.technologies}</em></p>
+                        ${proj.link ? `<p><a href="${proj.link}" target="_blank">${proj.link}</a></p>` : ''}
+                        <p>${proj.description}</p>
+                    `;
+                    projDiv.appendChild(item);
+                });
+            } else {
+                projSection.style.display = 'none';
+            }
+            
+            // Certifications
+            const certSection = document.getElementById('previewCertificationsSection');
+            const certDiv = document.getElementById('previewCertifications');
+            if (data.certifications.length > 0) {
+                certSection.style.display = 'block';
+                certDiv.innerHTML = '';
+                data.certifications.forEach(cert => {
+                    const item = document.createElement('div');
+                    item.className = 'preview-item';
+                    item.innerHTML = `
+                        <h5>${cert.name}</h5>
+                        <p><em>${cert.organization} | ${formatDate(cert.date)}</em></p>
+                        ${cert.credentialId ? `<p>Credential ID: ${cert.credentialId}</p>` : ''}
+                    `;
+                    certDiv.appendChild(item);
+                });
+            } else {
+                certSection.style.display = 'none';
+            }
+        }
+
+        // Export functions
+        function exportHTML() {
+            const preview = document.getElementById('resumePreview').innerHTML;
+            const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume - ${getCurrentData().personal.fullName}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 40px;
+            color: #333;
+            line-height: 1.6;
+        }
+        h3 { color: #667eea; margin-bottom: 10px; font-size: 2rem; }
+        h4 { color: #333; margin-top: 30px; margin-bottom: 15px; font-size: 1.5rem; border-bottom: 2px solid #667eea; padding-bottom: 5px; }
+        h5 { color: #333; margin-bottom: 5px; font-size: 1.2rem; }
+        p { margin-bottom: 10px; color: #666; }
+        .preview-item { margin-bottom: 20px; }
+        a { color: #667eea; text-decoration: none; }
+    </style>
+</head>
+<body>
+    ${preview}
+</body>
+</html>
+            `;
+            
+            downloadFile(html, `resume-${resumeData.currentVersion}.html`, 'text/html');
+            showNotification('Resume exported as HTML!', 'success');
+        }
+
+        function exportJSON() {
+            const json = JSON.stringify(getCurrentData(), null, 2);
+            downloadFile(json, `resume-${resumeData.currentVersion}.json`, 'application/json');
+            showNotification('Resume exported as JSON!', 'success');
+        }
+
+        function printResume() {
+            const preview = document.getElementById('resumePreview');
+            const printWindow = window.open('', '', 'width=800,height=600');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Resume - ${getCurrentData().personal.fullName}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 40px; color: #333; line-height: 1.6; }
+                        h3 { color: #667eea; margin-bottom: 10px; font-size: 2rem; }
+                        h4 { color: #333; margin-top: 30px; margin-bottom: 15px; font-size: 1.5rem; border-bottom: 2px solid #667eea; padding-bottom: 5px; }
+                        h5 { color: #333; margin-bottom: 5px; font-size: 1.2rem; }
+                        p { margin-bottom: 10px; color: #666; }
+                        .preview-item { margin-bottom: 20px; }
+                        a { color: #667eea; text-decoration: none; }
+                    </style>
+                </head>
+                <body>
+                    ${preview.innerHTML}
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => {
+                printWindow.print();
+                printWindow.close();
+            }, 250);
+        }
+
+        // Helper functions
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr + '-01');
+            return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
+        }
+
+        function downloadFile(content, filename, type) {
+            const blob = new Blob([content], { type });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification show ' + type;
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
