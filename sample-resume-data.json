@@ -1,0 +1,185 @@
+{
+  "versions": {
+    "master": {
+      "personal": {
+        "fullName": "Jane Smith",
+        "email": "jane.smith@email.com",
+        "phone": "+1 (555) 123-4567",
+        "linkedin": "linkedin.com/in/janesmith",
+        "github": "github.com/janesmith",
+        "location": "San Francisco, CA"
+      },
+      "summary": "Results-driven Software Engineer with 5+ years of experience in full-stack development. Specialized in building scalable web applications using modern JavaScript frameworks and cloud technologies. Proven track record of leading teams and delivering high-quality products on time.",
+      "experience": [
+        {
+          "title": "Senior Software Engineer",
+          "company": "Tech Innovations Inc.",
+          "location": "San Francisco, CA",
+          "startDate": "2021-06",
+          "endDate": "Present",
+          "description": "• Led development of microservices architecture serving 2M+ users\n• Improved application performance by 45% through optimization initiatives\n• Mentored team of 4 junior developers\n• Implemented CI/CD pipeline reducing deployment time by 60%"
+        },
+        {
+          "title": "Software Engineer",
+          "company": "StartupXYZ",
+          "location": "San Francisco, CA",
+          "startDate": "2019-03",
+          "endDate": "2021-05",
+          "description": "• Built RESTful APIs using Node.js and Express\n• Developed responsive front-end using React and Redux\n• Collaborated with design team to improve user experience\n• Reduced bug reports by 30% through comprehensive testing"
+        },
+        {
+          "title": "Junior Developer",
+          "company": "Web Solutions Co.",
+          "location": "San Jose, CA",
+          "startDate": "2018-01",
+          "endDate": "2019-02",
+          "description": "• Developed and maintained client websites using HTML, CSS, JavaScript\n• Worked with WordPress and custom CMS platforms\n• Provided technical support to clients"
+        }
+      ],
+      "education": [
+        {
+          "degree": "Bachelor of Science in Computer Science",
+          "institution": "Stanford University",
+          "location": "Stanford, CA",
+          "year": "2017",
+          "gpa": "3.8/4.0",
+          "details": "Graduated with Honors. Relevant coursework: Data Structures, Algorithms, Web Development, Database Systems"
+        }
+      ],
+      "skills": [
+        "JavaScript",
+        "TypeScript",
+        "React",
+        "Node.js",
+        "Python",
+        "Django",
+        "AWS",
+        "Docker",
+        "Kubernetes",
+        "PostgreSQL",
+        "MongoDB",
+        "Git",
+        "CI/CD",
+        "Agile/Scrum",
+        "REST APIs",
+        "GraphQL"
+      ],
+      "projects": [
+        {
+          "name": "E-Commerce Platform",
+          "technologies": "React, Node.js, PostgreSQL, Stripe",
+          "link": "https://github.com/janesmith/ecommerce",
+          "description": "Built a full-featured e-commerce platform with shopping cart, payment processing, and admin dashboard. Implemented product search using Elasticsearch and integrated Stripe for secure payments."
+        },
+        {
+          "name": "Task Management App",
+          "technologies": "React Native, Firebase, Redux",
+          "link": "https://github.com/janesmith/taskapp",
+          "description": "Developed a cross-platform mobile app for task management with real-time synchronization. Features include user authentication, push notifications, and offline mode."
+        },
+        {
+          "name": "AI Chatbot",
+          "technologies": "Python, TensorFlow, Flask, React",
+          "link": "https://github.com/janesmith/chatbot",
+          "description": "Created an intelligent chatbot using natural language processing. Integrated with multiple messaging platforms and achieved 85% accuracy in intent recognition."
+        }
+      ],
+      "certifications": [
+        {
+          "name": "AWS Certified Solutions Architect - Associate",
+          "organization": "Amazon Web Services",
+          "date": "2022-08",
+          "credentialId": "AWS-SAA-12345"
+        },
+        {
+          "name": "Certified Kubernetes Administrator",
+          "organization": "Cloud Native Computing Foundation",
+          "date": "2023-03",
+          "credentialId": "CKA-67890"
+        }
+      ]
+    },
+    "frontend-developer": {
+      "personal": {
+        "fullName": "Jane Smith",
+        "email": "jane.smith@email.com",
+        "phone": "+1 (555) 123-4567",
+        "linkedin": "linkedin.com/in/janesmith",
+        "github": "github.com/janesmith",
+        "location": "San Francisco, CA"
+      },
+      "summary": "Frontend-focused Software Engineer with 5+ years of experience specializing in React and modern JavaScript frameworks. Expert in building responsive, accessible, and performant user interfaces. Passionate about creating delightful user experiences and leading frontend architecture decisions.",
+      "experience": [
+        {
+          "title": "Senior Software Engineer",
+          "company": "Tech Innovations Inc.",
+          "location": "San Francisco, CA",
+          "startDate": "2021-06",
+          "endDate": "Present",
+          "description": "• Led frontend architecture for web application serving 2M+ users\n• Improved page load times by 45% through code splitting and lazy loading\n• Implemented design system using React and Styled Components\n• Mentored team of 4 developers on React best practices"
+        },
+        {
+          "title": "Software Engineer",
+          "company": "StartupXYZ",
+          "location": "San Francisco, CA",
+          "startDate": "2019-03",
+          "endDate": "2021-05",
+          "description": "• Built responsive web applications using React, Redux, and TypeScript\n• Collaborated with UX designers to implement pixel-perfect designs\n• Improved accessibility scores to WCAG 2.1 AA compliance\n• Reduced bundle size by 40% through optimization techniques"
+        }
+      ],
+      "education": [
+        {
+          "degree": "Bachelor of Science in Computer Science",
+          "institution": "Stanford University",
+          "location": "Stanford, CA",
+          "year": "2017",
+          "gpa": "3.8/4.0",
+          "details": "Graduated with Honors. Focus on Human-Computer Interaction and Web Development"
+        }
+      ],
+      "skills": [
+        "JavaScript",
+        "TypeScript",
+        "React",
+        "Redux",
+        "Next.js",
+        "Vue.js",
+        "HTML5",
+        "CSS3",
+        "Sass/SCSS",
+        "Tailwind CSS",
+        "Styled Components",
+        "Webpack",
+        "Vite",
+        "Jest",
+        "Cypress",
+        "Responsive Design",
+        "Web Accessibility",
+        "Performance Optimization"
+      ],
+      "projects": [
+        {
+          "name": "E-Commerce Platform",
+          "technologies": "React, Next.js, Tailwind CSS, Stripe",
+          "link": "https://github.com/janesmith/ecommerce",
+          "description": "Built a modern e-commerce platform with server-side rendering for optimal SEO. Implemented dynamic product pages, shopping cart with animations, and checkout flow. Achieved 95+ Lighthouse scores."
+        },
+        {
+          "name": "Task Management App",
+          "technologies": "React Native, Redux, Styled Components",
+          "link": "https://github.com/janesmith/taskapp",
+          "description": "Developed a cross-platform mobile app with beautiful UI and smooth animations. Implemented drag-and-drop functionality, dark mode, and real-time updates."
+        }
+      ],
+      "certifications": [
+        {
+          "name": "AWS Certified Solutions Architect - Associate",
+          "organization": "Amazon Web Services",
+          "date": "2022-08",
+          "credentialId": "AWS-SAA-12345"
+        }
+      ]
+    }
+  },
+  "currentVersion": "master"
+}
