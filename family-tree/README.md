@@ -323,15 +323,51 @@ The MVP can migrate to global architecture **without downtime**:
 
 **The existing family dataset will NEVER be made public without explicit owner consent.**
 
-## Privacy
+## 🔒 Privacy & Security
 
-This application contains private family information. Never:
-- Share credentials publicly
-- Commit sensitive data to public repositories
-- Expose the database publicly
-- Share private URLs or screenshots
+### Critical Security Features
 
-**Architectural Note**: The global schema design ensures living individuals remain private by default, with database-enforced privacy controls that cannot be bypassed.
+This application implements **5-layer defense in depth**:
+
+1. **Database Layer (PostgreSQL RLS)** - Cannot be bypassed by application code
+2. **API Middleware** - Rate limiting, authorization, threat detection
+3. **Business Logic** - Privacy-safe functions and path validation
+4. **Application Layer** - Frontend guards and conditional rendering
+5. **Monitoring** - Audit logging, security alerts, automated testing
+
+### Non-Negotiable Rules
+
+**Living Unclaimed = ALWAYS PRIVATE**  
+Database-enforced. No application code can override.
+
+**Minors = NEVER PUBLICLY DISCOVERABLE**  
+Protected with guardian account system. Auto-expires at age 18.
+
+**Relationship Discovery = FULLY PRIVATE**  
+Never reveals hidden individuals, path lengths, or intermediates.
+
+### Compliance
+
+- ✅ **GDPR**: Data export, correction, deletion, consent management
+- ✅ **CCPA**: Right to know, delete, opt-out
+- ✅ **Privacy by Design**: Security built into architecture
+- ✅ **Complete Audit Trail**: 7-year retention, immutable logs
+
+### Never Do This
+
+- ❌ Share credentials publicly
+- ❌ Commit real family data to public repositories
+- ❌ Expose the database publicly
+- ❌ Share private URLs or screenshots
+- ❌ Deploy without running privacy tests
+- ❌ Use real family data for demos (use synthetic data generator)
+
+### Documentation
+
+- **[SECURITY.md](./SECURITY.md)** - Complete security guide (1,000+ lines)
+- **[PRIVACY_IMPLEMENTATION_SUMMARY.md](./PRIVACY_IMPLEMENTATION_SUMMARY.md)** - Implementation status
+- **[privacy-security-extension.sql](./lib/supabase/privacy-security-extension.sql)** - Database schema
+- **[privacy-security.test.ts](./tests/privacy-security.test.ts)** - Automated tests (50+ cases)
 
 ## Support
 
