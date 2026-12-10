@@ -252,6 +252,77 @@ The app will support exporting:
 
 This is a private family application. Access is restricted to family members only.
 
+## 🏗️ Architecture
+
+### Current State: Private Family Tree MVP
+
+The application currently functions as a private family tree with single owner access and simple data model.
+
+### Future-Ready: Global Genealogy Network
+
+**The architecture has been redesigned from the ground up to support evolution into a privacy-first, globally scalable genealogy social network.**
+
+#### Key Architectural Principles
+
+1. **User Accounts ≠ Genealogy Profiles**
+   - Separate authentication from family history
+   - One person can have account, profile, both, or neither
+
+2. **Global Individual Identity**
+   - Every person gets ONE globally unique UUID
+   - Never duplicated across all trees worldwide
+   - Multiple trees reference same individuals
+
+3. **Family Trees as Views**
+   - Trees are curated views of global relationship graph
+   - Not isolated databases
+   - Single source of truth
+
+4. **Privacy by Default**
+   - Living unclaimed: ALWAYS private
+   - Deceased verified: Can be public (with consent)
+   - Granular field-level permissions
+
+#### New Schema Capabilities
+
+The global schema (see `lib/supabase/global-schema.sql`) supports:
+
+✅ Globally unique IDs  
+✅ User/profile separation  
+✅ Profile claiming system  
+✅ Collaborative contributions  
+✅ Relationship verification  
+✅ Granular permissions  
+✅ Duplicate detection  
+✅ Complete audit trail  
+✅ Scalable to millions  
+
+#### Privacy Enforcement
+
+**Database-level security (Row-Level Security):**
+- Living people NEVER exposed without consent
+- Search cannot leak private information  
+- Relationship paths validated for visibility
+- All access logged
+
+#### Migration Path
+
+The MVP can migrate to global architecture **without downtime**:
+1. New schema deploys alongside existing
+2. Data migrated gradually
+3. Features enabled incrementally
+4. Rollback plan ready
+
+**See**: `MIGRATION.md` for complete guide
+
+#### Documentation
+
+- **ARCHITECTURE.md** - Complete system design
+- **MIGRATION.md** - Step-by-step migration
+- **global-schema.sql** - Full database schema
+
+**The existing family dataset will NEVER be made public without explicit owner consent.**
+
 ## Privacy
 
 This application contains private family information. Never:
@@ -259,6 +330,8 @@ This application contains private family information. Never:
 - Commit sensitive data to public repositories
 - Expose the database publicly
 - Share private URLs or screenshots
+
+**Architectural Note**: The global schema design ensures living individuals remain private by default, with database-enforced privacy controls that cannot be bypassed.
 
 ## Support
 
