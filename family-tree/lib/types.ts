@@ -18,9 +18,11 @@ export interface Individual {
   biography?: string;
   familyNotes?: string;
   generation?: number;
+  chartOrder?: number;
   branch?: string;
   photoUrl?: string;
   confirmed: boolean;
+  highlight?: boolean;
   createdAt?: string;
   updatedAt?: string;
   createdBy?: string;

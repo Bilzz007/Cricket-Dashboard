@@ -1,7 +1,4 @@
-import ELK, { ElkNode, ElkExtendedEdge } from 'elkjs/lib/elk.bundled.js';
 import { Individual, Relationship } from './types';
-
-const elk = new ELK();
 
 export interface LayoutNode {
   id: string;
@@ -28,86 +25,128 @@ export interface LayoutResult {
   height: number;
 }
 
+/**
+ * Chart-style layout: generations as columns (left→right), people stacked
+ * top→bottom in chartOrder so the canvas mirrors the handwritten chart.
+ * Marriage partners are kept adjacent when they share a generation.
+ */
 export async function calculateFamilyTreeLayout(
   individuals: Individual[],
   relationships: Relationship[],
-  direction: 'DOWN' | 'RIGHT' = 'DOWN'
+  direction: 'DOWN' | 'RIGHT' = 'RIGHT'
 ): Promise<LayoutResult> {
-  const nodeWidth = 240;
-  const nodeHeight = 160;
+  const nodeWidth = 200;
+  const nodeHeight = 88;
+  const colGap = 280;
+  const rowGap = 24;
 
-  // Build ELK nodes
-  const elkNodes: ElkNode[] = individuals.map(individual => ({
-    id: individual.id,
-    width: nodeWidth,
-    height: nodeHeight,
-    properties: {
-      generation: individual.generation || 0,
-    },
-  }));
-
-  // Build ELK edges
-  const elkEdges: ElkExtendedEdge[] = relationships.map((rel, idx) => {
-    if (rel.type === 'parent-child' && rel.parentId && rel.childId) {
-      return {
-        id: rel.id || `edge-${idx}`,
-        sources: [rel.parentId],
-        targets: [rel.childId],
-      };
-    } else if (rel.type === 'marriage' && rel.person1Id && rel.person2Id) {
-      return {
-        id: rel.id || `edge-${idx}`,
-        sources: [rel.person1Id],
-        targets: [rel.person2Id],
-      };
-    } else if (rel.type === 'sibling' && rel.person1Id && rel.person2Id) {
-      return {
-        id: rel.id || `edge-${idx}`,
-        sources: [rel.person1Id],
-        targets: [rel.person2Id],
-      };
+  const marriagePartner = new Map<string, string>();
+  for (const rel of relationships) {
+    if (rel.type === 'marriage' && rel.person1Id && rel.person2Id) {
+      marriagePartner.set(rel.person1Id, rel.person2Id);
+      marriagePartner.set(rel.person2Id, rel.person1Id);
     }
-    return null;
-  }).filter(Boolean) as ElkExtendedEdge[];
+  }
 
-  // Configure ELK layout
-  const graph: ElkNode = {
-    id: 'root',
-    layoutOptions: {
-      'elk.algorithm': 'layered',
-      'elk.direction': direction,
-      'elk.spacing.nodeNode': '80',
-      'elk.layered.spacing.nodeNodeBetweenLayers': '100',
-      'elk.spacing.edgeNode': '40',
-      'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
-      'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
-      'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
-      'elk.edgeRouting': 'ORTHOGONAL',
-      'elk.layered.considerModelOrder.strategy': 'PREFER_EDGES',
-      'elk.layered.compaction.postCompaction.strategy': 'EDGE_LENGTH',
-    },
-    children: elkNodes,
-    edges: elkEdges,
-  };
+  const byGen = new Map<number, Individual[]>();
+  for (const ind of individuals) {
+    const gen = ind.generation || 1;
+    if (!byGen.has(gen)) byGen.set(gen, []);
+    byGen.get(gen)!.push(ind);
+  }
 
-  try {
-    const layoutedGraph = await elk.layout(graph);
+  const generations = Array.from(byGen.keys()).sort((a, b) => a - b);
+  const nodes: LayoutNode[] = [];
+  const placed = new Set<string>();
 
-    const nodes: LayoutNode[] = (layoutedGraph.children || []).map(node => ({
-      id: node.id,
-      individual: individuals.find(i => i.id === node.id)!,
-      x: node.x || 0,
-      y: node.y || 0,
-      width: node.width || nodeWidth,
-      height: node.height || nodeHeight,
-    }));
+  generations.forEach((gen, genIndex) => {
+    const people = [...(byGen.get(gen) || [])].sort((a, b) => {
+      const ao = (a as Individual & { chartOrder?: number }).chartOrder ?? 999;
+      const bo = (b as Individual & { chartOrder?: number }).chartOrder ?? 999;
+      if (ao !== bo) return ao - bo;
+      return a.fullName.localeCompare(b.fullName);
+    });
 
-    const edges: LayoutEdge[] = relationships.map((rel, idx) => {
+    // Build ordered rows: keep married pairs adjacent (already adjacent on chart)
+    const rows: Individual[] = [];
+    for (const person of people) {
+      if (placed.has(person.id)) continue;
+      rows.push(person);
+      placed.add(person.id);
+      const partnerId = marriagePartner.get(person.id);
+      if (partnerId) {
+        const partner = people.find((p) => p.id === partnerId);
+        if (partner && !placed.has(partner.id) && (partner.generation || 1) === gen) {
+          rows.push(partner);
+          placed.add(partner.id);
+        }
+      }
+    }
+
+    rows.forEach((ind, rowIndex) => {
+      const x = direction === 'RIGHT'
+        ? genIndex * (nodeWidth + colGap)
+        : rowIndex * (nodeWidth + 40);
+      const y = direction === 'RIGHT'
+        ? rowIndex * (nodeHeight + rowGap)
+        : genIndex * (nodeHeight + colGap);
+
+      nodes.push({
+        id: ind.id,
+        individual: ind,
+        x,
+        y,
+        width: nodeWidth,
+        height: nodeHeight,
+      });
+    });
+  });
+
+  // Reset placed for any leftovers (generation mismatches)
+  for (const ind of individuals) {
+    if (nodes.some((n) => n.id === ind.id)) continue;
+    nodes.push({
+      id: ind.id,
+      individual: ind,
+      x: 0,
+      y: nodes.length * (nodeHeight + rowGap),
+      width: nodeWidth,
+      height: nodeHeight,
+    });
+  }
+
+  // Avoid double parent→child spines: if a child has two parents, draw only
+  // from the parent who appears first in chart order (usually the blood-line
+  // card on the handwritten chart). Marriage edges still show both spouses.
+  const parentsOf = new Map<string, string[]>();
+  for (const rel of relationships) {
+    if (rel.type === 'parent-child' && rel.parentId && rel.childId) {
+      const list = parentsOf.get(rel.childId) || [];
+      list.push(rel.parentId);
+      parentsOf.set(rel.childId, list);
+    }
+  }
+  const byId = new Map(individuals.map((i) => [i.id, i]));
+  const preferredParent = new Map<string, string>();
+  for (const [childId, parentIds] of parentsOf) {
+    const sorted = [...parentIds].sort((a, b) => {
+      const ao = (byId.get(a) as Individual & { chartOrder?: number })?.chartOrder ?? 999;
+      const bo = (byId.get(b) as Individual & { chartOrder?: number })?.chartOrder ?? 999;
+      return ao - bo;
+    });
+    preferredParent.set(childId, sorted[0]);
+  }
+
+  const edges: LayoutEdge[] = relationships
+    .map((rel, idx) => {
       let source = '';
       let target = '';
       let type: 'marriage' | 'parent-child' | 'sibling' = 'parent-child';
 
       if (rel.type === 'parent-child' && rel.parentId && rel.childId) {
+        if (preferredParent.get(rel.childId) !== rel.parentId) {
+          return null;
+        }
         source = rel.parentId;
         target = rel.childId;
         type = 'parent-child';
@@ -115,10 +154,10 @@ export async function calculateFamilyTreeLayout(
         source = rel.person1Id;
         target = rel.person2Id;
         type = 'marriage';
-      } else if (rel.type === 'sibling' && rel.person1Id && rel.person2Id) {
-        source = rel.person1Id;
-        target = rel.person2Id;
-        type = 'sibling';
+      } else if (rel.type === 'sibling') {
+        return null;
+      } else {
+        return null;
       }
 
       return {
@@ -128,105 +167,16 @@ export async function calculateFamilyTreeLayout(
         type,
         relationship: rel,
       };
-    });
+    })
+    .filter(Boolean) as LayoutEdge[];
 
-    return {
-      nodes,
-      edges,
-      width: layoutedGraph.width || 1000,
-      height: layoutedGraph.height || 1000,
-    };
-  } catch (error) {
-    console.error('ELK layout error:', error);
-    
-    // Fallback: simple generation-based layout
-    return fallbackLayout(individuals, relationships, nodeWidth, nodeHeight, direction);
-  }
-}
-
-function fallbackLayout(
-  individuals: Individual[],
-  relationships: Relationship[],
-  nodeWidth: number,
-  nodeHeight: number,
-  direction: 'DOWN' | 'RIGHT'
-): LayoutResult {
-  // Group by generation
-  const generationMap = new Map<number, Individual[]>();
-  individuals.forEach(ind => {
-    const gen = ind.generation || 0;
-    if (!generationMap.has(gen)) {
-      generationMap.set(gen, []);
-    }
-    generationMap.get(gen)!.push(ind);
-  });
-
-  const nodes: LayoutNode[] = [];
-  const generations = Array.from(generationMap.keys()).sort((a, b) => a - b);
-  
-  const layerSpacing = 250;
-  const nodeSpacing = 300;
-
-  generations.forEach((gen, genIndex) => {
-    const indsInGen = generationMap.get(gen)!;
-    indsInGen.forEach((ind, indIndex) => {
-      if (direction === 'DOWN') {
-        nodes.push({
-          id: ind.id,
-          individual: ind,
-          x: indIndex * nodeSpacing,
-          y: genIndex * layerSpacing,
-          width: nodeWidth,
-          height: nodeHeight,
-        });
-      } else {
-        nodes.push({
-          id: ind.id,
-          individual: ind,
-          x: genIndex * layerSpacing,
-          y: indIndex * nodeSpacing,
-          width: nodeWidth,
-          height: nodeHeight,
-        });
-      }
-    });
-  });
-
-  const edges: LayoutEdge[] = relationships.map((rel, idx) => {
-    let source = '';
-    let target = '';
-    let type: 'marriage' | 'parent-child' | 'sibling' = 'parent-child';
-
-    if (rel.type === 'parent-child' && rel.parentId && rel.childId) {
-      source = rel.parentId;
-      target = rel.childId;
-      type = 'parent-child';
-    } else if (rel.type === 'marriage' && rel.person1Id && rel.person2Id) {
-      source = rel.person1Id;
-      target = rel.person2Id;
-      type = 'marriage';
-    } else if (rel.type === 'sibling' && rel.person1Id && rel.person2Id) {
-      source = rel.person1Id;
-      target = rel.person2Id;
-      type = 'sibling';
-    }
-
-    return {
-      id: rel.id || `edge-${idx}`,
-      source,
-      target,
-      type,
-      relationship: rel,
-    };
-  });
-
-  const maxX = Math.max(...nodes.map(n => n.x + n.width), 1000);
-  const maxY = Math.max(...nodes.map(n => n.y + n.height), 1000);
+  const maxX = Math.max(...nodes.map((n) => n.x + n.width), 400);
+  const maxY = Math.max(...nodes.map((n) => n.y + n.height), 400);
 
   return {
     nodes,
     edges,
-    width: maxX,
-    height: maxY,
+    width: maxX + 80,
+    height: maxY + 80,
   };
 }
