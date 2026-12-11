@@ -122,6 +122,10 @@ export default function FamilyTreeViewer({
 
     if (individuals.length > 0) {
       calculateLayout();
+    } else {
+      setNodes([]);
+      setEdges([]);
+      setIsLoading(false);
     }
   }, [individuals, relationships, direction, selectedPersonId, highlightedPath]);
 
