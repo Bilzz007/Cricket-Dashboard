@@ -178,21 +178,8 @@ export class RelationshipCalculator {
       }
     }
 
-    // Check for cousins (4 steps)
-    if (path.length === 5) {
-      let isCousinPath = true;
-      const rels = [];
-      
-      for (let i = 0; i < path.length - 1; i++) {
-        rels.push(this.getDirectRelationship(path[i], path[i + 1]));
-      }
-      
-      // Pattern: parent-parent-sibling-parent-parent (not typical)
-      // Simple cousin: parent-sibling-parent
-      if (path.length === 4) {
-        return 'First cousin';
-      }
-    }
+    // TODO: cousins are not detected. The check that used to sit here could
+    // never match, so cousins fall through to 'Close relative' below.
 
     // Default for complex relationships
     if (path.length <= 5) {
