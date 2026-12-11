@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Individual, Relationship } from '@/lib/types';
 import { RelationshipCalculator } from '@/lib/relationship-calculator';
-import FamilyTreeViewer from '@/components/FamilyTreeViewer';
+import GenerationChart from '@/components/GenerationChart';
 import PersonProfile from '@/components/PersonProfile';
 import RelationshipFinder from '@/components/RelationshipFinder';
 import Dashboard from '@/components/Dashboard';
@@ -63,8 +63,6 @@ export default function HomePage() {
   const [selectedPerson, setSelectedPerson] = useState<Individual | null>(null);
   const [highlightedPath, setHighlightedPath] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>('tree');
-  // Chart is left-to-right generations
-  const [direction, setDirection] = useState<'DOWN' | 'RIGHT'>('RIGHT');
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -231,16 +229,6 @@ export default function HomePage() {
           {/* Footer */}
           <div className="p-4 border-t border-navy-800 space-y-2">
             <button
-              onClick={() => setDirection(direction === 'DOWN' ? 'RIGHT' : 'DOWN')}
-              className="w-full flex items-center justify-between px-4 py-2 hover:bg-navy-800 rounded transition text-sm"
-            >
-              <span>Tree Direction</span>
-              <span className="text-gold-500 font-semibold">
-                {direction === 'DOWN' ? 'Vertical' : 'Horizontal'}
-              </span>
-            </button>
-
-            <button
               onClick={() => setIsDarkMode(!isDarkMode)}
               className="w-full flex items-center justify-between px-4 py-2 hover:bg-navy-800 rounded transition"
             >
@@ -267,8 +255,8 @@ export default function HomePage() {
               <Menu className="w-5 h-5" />
             </button>
 
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">
-              {viewMode === 'tree' ? 'Family Tree' : 
+            <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-navy-900 dark:text-white">
+              {viewMode === 'tree' ? 'Chart' : 
                viewMode === 'dashboard' ? 'Dashboard' : 
                'Relationship Finder'}
             </h2>
@@ -292,14 +280,11 @@ export default function HomePage() {
             </div>
           )}
           {viewMode === 'tree' && (
-            <FamilyTreeViewer
+            <GenerationChart
               individuals={individuals}
               relationships={relationships}
               onPersonClick={handlePersonClick}
-              onPersonDoubleClick={handlePersonDoubleClick}
               selectedPersonId={selectedPerson?.id}
-              highlightedPath={highlightedPath}
-              direction={direction}
             />
           )}
 
