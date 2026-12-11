@@ -33,9 +33,11 @@ function mapFamilyPayload(familyData: {
     biography: ind.biography || undefined,
     familyNotes: ind.familyNotes || '',
     generation: ind.generation,
+    chartOrder: ind.chartOrder,
     branch: ind.branch,
     photoUrl: ind.photoUrl || undefined,
     confirmed: ind.confirmed !== false,
+    highlight: !!ind.highlight,
   }));
 
   const rels: Relationship[] = familyData.relationships.map((rel: any) => ({
