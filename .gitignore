@@ -47,3 +47,8 @@ Thumbs.db
 # *.pdf
 # *.xlsx
 
+
+# Keep Next app manifests tracked despite *.json ignore
+!family-tree-app/package.json
+!family-tree-app/package-lock.json
+!family-tree-app/tsconfig.json
