@@ -38,7 +38,7 @@ export default function HomePage() {
         setUser(session);
         setPeople(await listPeople(cfg));
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load");
+        if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load");
       } finally {
         if (!cancelled) setLoading(false);
       }

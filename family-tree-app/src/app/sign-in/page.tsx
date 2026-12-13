@@ -25,11 +25,15 @@ export default function SignInPage() {
   const [localHint, setLocalHint] = useState(false);
 
   useEffect(() => {
-    loadConfig().then(async (cfg) => {
-      setConfig(cfg);
-      const session = await getSessionUser(cfg);
-      if (session) router.replace("/");
-    });
+    loadConfig()
+      .then(async (cfg) => {
+        setConfig(cfg);
+        const session = await getSessionUser(cfg);
+        if (session) router.replace("/");
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : "Could not load app config");
+      });
   }, [router]);
 
   async function sendCode(e: FormEvent) {
