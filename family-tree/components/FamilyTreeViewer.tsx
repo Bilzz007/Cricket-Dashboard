@@ -42,8 +42,8 @@ export default function FamilyTreeViewer({
   highlightedPath = [],
   direction = 'DOWN',
 }: FamilyTreeViewerProps) {
-  const [nodes, setNodes, onNodesChange] = useNodesState([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Calculate layout when data changes
@@ -122,6 +122,10 @@ export default function FamilyTreeViewer({
 
     if (individuals.length > 0) {
       calculateLayout();
+    } else {
+      setNodes([]);
+      setEdges([]);
+      setIsLoading(false);
     }
   }, [individuals, relationships, direction, selectedPersonId, highlightedPath]);
 

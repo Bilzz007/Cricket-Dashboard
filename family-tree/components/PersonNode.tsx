@@ -3,7 +3,6 @@
 import React from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { Individual } from '@/lib/types';
-import { User, UserCircle } from 'lucide-react';
 
 interface PersonNodeProps {
   data: {
@@ -18,110 +17,53 @@ interface PersonNodeProps {
 export default function PersonNode({ data }: PersonNodeProps) {
   const { individual, isSelected, isHighlighted, onClick, onDoubleClick } = data;
 
-  const getBorderColor = () => {
-    if (isSelected) return 'border-blue-600 ring-4 ring-blue-300';
-    if (isHighlighted) return 'border-red-600 ring-2 ring-red-300';
+  const border = () => {
+    if (isSelected) return 'border-navy-800 ring-2 ring-gold-400';
+    if (isHighlighted) return 'border-red-600 ring-1 ring-red-300';
+    if (individual.highlight) return 'border-amber-700';
     if (individual.status === 'deceased') return 'border-gray-500';
-    if (!individual.confirmed) return 'border-dashed border-yellow-500';
-    return 'border-blue-800';
+    if (!individual.confirmed) return 'border-dashed border-amber-600';
+    return 'border-navy-700';
   };
 
-  const getBackgroundColor = () => {
-    if (individual.status === 'deceased') {
-      return 'bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900';
-    }
-    if (individual.gender === 'male') {
-      return 'bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900';
-    }
-    if (individual.gender === 'female') {
-      return 'bg-gradient-to-br from-pink-50 to-pink-100 dark:from-pink-950 dark:to-pink-900';
-    }
-    return 'bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900';
-  };
-
-  const getTextColor = () => {
-    if (individual.status === 'deceased') {
-      return 'text-gray-600 dark:text-gray-400';
-    }
-    return 'text-gray-900 dark:text-gray-100';
-  };
-
-  const formatDate = (date?: string) => {
-    if (!date) return '';
-    const d = new Date(date);
-    return d.getFullYear().toString();
+  const bg = () => {
+    if (individual.highlight) return 'bg-amber-100';
+    if (individual.status === 'deceased') return 'bg-gray-200';
+    if (individual.gender === 'male') return 'bg-sky-50';
+    if (individual.gender === 'female') return 'bg-rose-50';
+    return 'bg-white';
   };
 
   return (
     <div
       className={`
-        relative rounded-lg shadow-lg border-2 p-3 cursor-pointer
-        transition-all duration-200 hover:shadow-xl
-        ${getBorderColor()}
-        ${getBackgroundColor()}
-        ${getTextColor()}
+        relative h-full w-full rounded-md border px-2 py-1.5 cursor-pointer
+        shadow-sm hover:shadow-md transition-shadow
+        ${border()} ${bg()}
+        ${individual.status === 'deceased' ? 'text-gray-600' : 'text-navy-900'}
       `}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
     >
-      <Handle type="target" position={Position.Top} className="w-3 h-3" />
-      
-      <div className="flex flex-col items-center space-y-2">
-        {/* Photo or Icon */}
-        <div className="w-16 h-16 rounded-full bg-white dark:bg-gray-700 flex items-center justify-center overflow-hidden border-2 border-blue-800 dark:border-blue-400">
-          {individual.photoUrl ? (
-            <img 
-              src={individual.photoUrl} 
-              alt={individual.fullName}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <UserCircle className="w-12 h-12 text-blue-800 dark:text-blue-400" />
-          )}
-        </div>
+      {/* Chart flows left → right */}
+      <Handle type="target" position={Position.Left} className="!w-2 !h-2 !bg-navy-700" />
+      <Handle type="source" position={Position.Right} className="!w-2 !h-2 !bg-navy-700" />
 
-        {/* Name */}
-        <div className="text-center">
-          <h3 className="font-bold text-sm leading-tight">
-            {individual.fullName}
-          </h3>
-          {individual.nickname && (
-            <p className="text-xs text-gray-600 dark:text-gray-400 italic">
-              "{individual.nickname}"
-            </p>
-          )}
-        </div>
-
-        {/* Dates */}
-        <div className="text-xs text-center space-y-0.5">
-          {individual.dateOfBirth && (
-            <p>
-              b. {formatDate(individual.dateOfBirth)}
-            </p>
-          )}
-          {individual.status === 'deceased' && individual.dateOfDeath && (
-            <p className="text-gray-500 dark:text-gray-500">
-              d. {formatDate(individual.dateOfDeath)}
-            </p>
-          )}
-        </div>
-
-        {/* Generation/Branch */}
-        {individual.generation && (
-          <div className="text-xs bg-blue-800 dark:bg-blue-600 text-white px-2 py-0.5 rounded">
-            Gen {individual.generation}
-          </div>
+      <div className="flex h-full flex-col justify-center gap-0.5">
+        <h3 className="text-[12px] font-semibold leading-tight">
+          {individual.fullName}
+          {individual.status === 'deceased' ? ' †' : ''}
+        </h3>
+        {individual.nickname && (
+          <p className="text-[10px] italic text-navy-500">“{individual.nickname}”</p>
         )}
-
-        {/* Status indicators */}
+        {individual.biography && (
+          <p className="text-[10px] leading-tight text-navy-500">{individual.biography}</p>
+        )}
         {!individual.confirmed && (
-          <div className="absolute top-1 right-1">
-            <span className="text-yellow-600 text-xs font-semibold">?</span>
-          </div>
+          <span className="absolute right-1 top-0.5 text-[10px] font-bold text-amber-700">?</span>
         )}
       </div>
-
-      <Handle type="source" position={Position.Bottom} className="w-3 h-3" />
     </div>
   );
 }

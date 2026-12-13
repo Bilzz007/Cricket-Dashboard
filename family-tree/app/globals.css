@@ -1,10 +1,15 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../tailwind.config.ts";
+
+/* The app toggles a `dark` class on <html>; Tailwind 4 defaults to the OS setting instead. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --chart-paper: #f3efe6;
+  --chart-band-a: #efe9dc;
+  --chart-band-b: #f7f2e8;
 }
 
 @media (prefers-color-scheme: dark) {

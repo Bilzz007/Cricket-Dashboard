@@ -3,19 +3,59 @@
 import React, { useState, useEffect } from 'react';
 import { Individual, Relationship } from '@/lib/types';
 import { RelationshipCalculator } from '@/lib/relationship-calculator';
-import FamilyTreeViewer from '@/components/FamilyTreeViewer';
+import GenerationChart from '@/components/GenerationChart';
 import PersonProfile from '@/components/PersonProfile';
 import RelationshipFinder from '@/components/RelationshipFinder';
 import Dashboard from '@/components/Dashboard';
 import { 
-  Home, Users, Search, Settings, Download, 
+  Search, Settings, Download, 
   Moon, Sun, Menu, X, TreePine, Activity 
 } from 'lucide-react';
 
-// Import the family data
-import familyData from '@/data/family_tree_data.json';
-
 type ViewMode = 'tree' | 'dashboard' | 'finder';
+
+function mapFamilyPayload(familyData: {
+  individuals: any[];
+  relationships: any[];
+}): { inds: Individual[]; rels: Relationship[] } {
+  const inds: Individual[] = familyData.individuals.map((ind: any) => ({
+    id: ind.id,
+    legacyId: ind.id,
+    fullName: ind.fullName,
+    nickname: ind.nickname || undefined,
+    gender: ind.gender as Individual['gender'],
+    dateOfBirth: ind.dateOfBirth || undefined,
+    dateOfDeath: ind.dateOfDeath || undefined,
+    status: ind.isDeceased ? 'deceased' : 'living',
+    birthplace: ind.birthplace || undefined,
+    currentResidence: ind.currentResidence || undefined,
+    occupation: ind.occupation || undefined,
+    biography: ind.biography || undefined,
+    familyNotes: ind.familyNotes || '',
+    generation: ind.generation,
+    chartOrder: ind.chartOrder,
+    branch: ind.branch,
+    photoUrl: ind.photoUrl || undefined,
+    confirmed: ind.confirmed !== false,
+    highlight: !!ind.highlight,
+  }));
+
+  const rels: Relationship[] = familyData.relationships.map((rel: any) => ({
+    id: rel.id,
+    legacyId: rel.id,
+    type: rel.type,
+    person1Id: rel.person1Id,
+    person2Id: rel.person2Id,
+    parentId: rel.parentId,
+    childId: rel.childId,
+    startDate: rel.startDate || undefined,
+    endDate: rel.endDate || undefined,
+    notes: rel.notes,
+    confirmed: rel.confirmed !== false,
+  }));
+
+  return { inds, rels };
+}
 
 export default function HomePage() {
   const [individuals, setIndividuals] = useState<Individual[]>([]);
@@ -23,51 +63,32 @@ export default function HomePage() {
   const [selectedPerson, setSelectedPerson] = useState<Individual | null>(null);
   const [highlightedPath, setHighlightedPath] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>('tree');
-  const [direction, setDirection] = useState<'DOWN' | 'RIGHT'>('DOWN');
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showProfile, setShowProfile] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Load data on mount
   useEffect(() => {
-    // Transform JSON data to match our types
-    const inds: Individual[] = familyData.individuals.map((ind: any) => ({
-      id: ind.id,
-      legacyId: ind.id,
-      fullName: ind.fullName,
-      nickname: ind.nickname,
-      gender: ind.gender as any,
-      dateOfBirth: ind.dateOfBirth,
-      dateOfDeath: ind.dateOfDeath,
-      status: ind.isDeceased ? 'deceased' : 'living',
-      birthplace: ind.birthplace,
-      currentResidence: ind.currentResidence,
-      occupation: ind.occupation,
-      biography: ind.biography,
-      familyNotes: '',
-      generation: ind.generation,
-      branch: ind.branch,
-      photoUrl: ind.photoUrl,
-      confirmed: ind.confirmed,
-    }));
-
-    const rels: Relationship[] = familyData.relationships.map((rel: any) => ({
-      id: rel.id,
-      legacyId: rel.id,
-      type: rel.type as any,
-      person1Id: rel.person1Id,
-      person2Id: rel.person2Id,
-      parentId: rel.parentId,
-      childId: rel.childId,
-      startDate: rel.startDate,
-      endDate: rel.endDate,
-      notes: rel.notes,
-      confirmed: rel.confirmed,
-    }));
-
-    setIndividuals(inds);
-    setRelationships(rels);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/family-data', { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const familyData = await res.json();
+        if (cancelled) return;
+        const { inds, rels } = mapFamilyPayload(familyData);
+        setIndividuals(inds);
+        setRelationships(rels);
+        setLoadError(null);
+      } catch (err) {
+        console.error(err);
+        if (!cancelled) setLoadError('Could not load family data.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Dark mode toggle
@@ -193,9 +214,9 @@ export default function HomePage() {
                       className="w-full text-left px-4 py-2 text-sm hover:bg-navy-800 transition"
                     >
                       {ind.fullName}
-                      {ind.dateOfBirth && (
+                      {ind.nickname && (
                         <span className="text-xs text-navy-400 ml-2">
-                          ({new Date(ind.dateOfBirth).getFullYear()})
+                          ({ind.nickname})
                         </span>
                       )}
                     </button>
@@ -207,16 +228,6 @@ export default function HomePage() {
 
           {/* Footer */}
           <div className="p-4 border-t border-navy-800 space-y-2">
-            <button
-              onClick={() => setDirection(direction === 'DOWN' ? 'RIGHT' : 'DOWN')}
-              className="w-full flex items-center justify-between px-4 py-2 hover:bg-navy-800 rounded transition text-sm"
-            >
-              <span>Tree Direction</span>
-              <span className="text-gold-500 font-semibold">
-                {direction === 'DOWN' ? 'Vertical' : 'Horizontal'}
-              </span>
-            </button>
-
             <button
               onClick={() => setIsDarkMode(!isDarkMode)}
               className="w-full flex items-center justify-between px-4 py-2 hover:bg-navy-800 rounded transition"
@@ -244,8 +255,8 @@ export default function HomePage() {
               <Menu className="w-5 h-5" />
             </button>
 
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">
-              {viewMode === 'tree' ? 'Family Tree' : 
+            <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-navy-900 dark:text-white">
+              {viewMode === 'tree' ? 'Chart' : 
                viewMode === 'dashboard' ? 'Dashboard' : 
                'Relationship Finder'}
             </h2>
@@ -263,15 +274,17 @@ export default function HomePage() {
 
         {/* Content Area */}
         <div className="flex-1 relative overflow-hidden">
+          {loadError && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-ivory-100 text-navy-900 p-6 text-center">
+              {loadError}
+            </div>
+          )}
           {viewMode === 'tree' && (
-            <FamilyTreeViewer
+            <GenerationChart
               individuals={individuals}
               relationships={relationships}
               onPersonClick={handlePersonClick}
-              onPersonDoubleClick={handlePersonDoubleClick}
               selectedPersonId={selectedPerson?.id}
-              highlightedPath={highlightedPath}
-              direction={direction}
             />
           )}
 
