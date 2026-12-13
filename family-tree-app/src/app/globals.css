@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper: #f3efe6;
+  --ink: #1a2433;
+  --muted: #5c6b7a;
+  --line: #d7d0c2;
+  --accent: #1d4f6f;
+  --accent-soft: #e6eef3;
+  --danger: #8b2e2e;
+}
+
+body {
+  color: var(--ink);
+  background: var(--paper);
+  min-height: 100dvh;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+}
