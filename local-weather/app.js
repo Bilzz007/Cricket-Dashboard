@@ -24,8 +24,12 @@
     retryBtn: document.getElementById("retryBtn"),
     refreshBtn: document.getElementById("refreshBtn"),
     reactorBtn: document.getElementById("reactorBtn"),
+    briefingAudio: document.getElementById("briefingAudio"),
     canvas: document.getElementById("atmosphere"),
   };
+
+  const SILENT_WAV =
+    "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
   const state = {
     briefing: "",
@@ -37,6 +41,9 @@
     lastFix: null,
     booting: false,
     speaking: false,
+    utterance: null,
+    speakToken: 0,
+    audioUnlocked: false,
   };
 
   function setStatus(text) {
@@ -323,54 +330,138 @@
     );
   }
 
-  function speakBriefing(useVoice) {
-    if (!state.briefing) return false;
-    if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") {
-      els.hearHint.hidden = false;
-      els.hearHint.textContent = "This browser cannot speak the briefing.";
-      return false;
-    }
+  function setSpeakingUi(on, message) {
+    state.speaking = on;
+    els.voiceBtn.textContent = on ? "Speaking" : "Hear briefing";
+    els.hearHint.hidden = false;
+    els.hearHint.textContent = message;
+  }
 
-    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+  function unlockAudio() {
+    const audio = els.briefingAudio;
+    if (!audio || state.audioUnlocked) return;
+    audio.src = SILENT_WAV;
+    const playAttempt = audio.play();
+    if (playAttempt && playAttempt.then) {
+      playAttempt
+        .then(() => {
+          state.audioUnlocked = true;
+          audio.pause();
+        })
+        .catch(() => {});
+    }
+  }
+
+  function stopSpeaking() {
+    state.speakToken += 1;
+    state.utterance = null;
+    if (window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
-    if (window.speechSynthesis.paused) {
-      window.speechSynthesis.resume();
+    if (els.briefingAudio) {
+      els.briefingAudio.pause();
     }
+  }
 
-    const utterance = new SpeechSynthesisUtterance(state.briefing);
-    utterance.lang = "en-US";
-    utterance.rate = 0.94;
-    utterance.pitch = 0.9;
-    utterance.volume = 1;
-    if (useVoice !== false) {
-      const voice = pickVoice();
-      if (voice) utterance.voice = voice;
-    }
-
-    utterance.onstart = () => {
-      state.speaking = true;
-      els.voiceBtn.textContent = "Speaking";
-      els.hearHint.textContent = "Speaking the weather briefing.";
-    };
-    utterance.onend = () => {
-      state.speaking = false;
-      els.voiceBtn.textContent = "Hear briefing";
-      els.hearHint.textContent = "Tap Hear briefing to listen again.";
-    };
-    utterance.onerror = () => {
-      if (useVoice !== false) {
-        speakBriefing(false);
+  function speakWithBrowser() {
+    return new Promise((resolve) => {
+      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") {
+        resolve(false);
         return;
       }
-      state.speaking = false;
-      els.voiceBtn.textContent = "Hear briefing";
-      els.hearHint.hidden = false;
-      els.hearHint.textContent = "Could not play the briefing. Tap Hear briefing again.";
-    };
+      if (!window.speechSynthesis.getVoices().length) {
+        resolve(false);
+        return;
+      }
 
-    window.speechSynthesis.speak(utterance);
-    return true;
+      const token = state.speakToken;
+      const utterance = new SpeechSynthesisUtterance(state.briefing);
+      state.utterance = utterance;
+      utterance.lang = "en-US";
+      utterance.rate = 0.94;
+      utterance.pitch = 0.9;
+      utterance.volume = 1;
+      const voice = pickVoice();
+      if (voice) utterance.voice = voice;
+
+      let started = false;
+      const watchdog = window.setTimeout(() => {
+        if (!started && token === state.speakToken) {
+          window.speechSynthesis.cancel();
+          resolve(false);
+        }
+      }, 800);
+
+      utterance.onstart = () => {
+        if (token !== state.speakToken) return;
+        started = true;
+        window.clearTimeout(watchdog);
+        setSpeakingUi(true, "Speaking the weather briefing.");
+      };
+      utterance.onend = () => {
+        if (token !== state.speakToken) return;
+        window.clearTimeout(watchdog);
+        setSpeakingUi(false, "Tap Hear briefing to listen again.");
+        resolve(true);
+      };
+      utterance.onerror = () => {
+        if (token !== state.speakToken) return;
+        window.clearTimeout(watchdog);
+        resolve(false);
+      };
+
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      window.speechSynthesis.speak(utterance);
+    });
+  }
+
+  function playAudioChunk(text) {
+    return new Promise((resolve, reject) => {
+      const audio = els.briefingAudio;
+      const url =
+        "https://libre-tts-nu.vercel.app/api/tts?v=en-US-EricNeural&r=0%25&p=0Hz&t=" +
+        encodeURIComponent(text);
+      audio.src = url;
+      audio.onended = () => resolve();
+      audio.onerror = () => reject(new Error("Audio briefing failed"));
+      const playAttempt = audio.play();
+      if (playAttempt && playAttempt.catch) {
+        playAttempt.catch(reject);
+      }
+    });
+  }
+
+  async function speakWithAudio() {
+    const chunks = core.chunkSpeech(state.briefing, 160);
+    if (!chunks.length) return false;
+    setSpeakingUi(true, "Speaking the weather briefing.");
+    try {
+      for (const chunk of chunks) {
+        await playAudioChunk(chunk);
+      }
+      setSpeakingUi(false, "Tap Hear briefing to listen again.");
+      return true;
+    } catch (_error) {
+      return false;
+    }
+  }
+
+  async function speakBriefing() {
+    if (!state.briefing) return false;
+    stopSpeaking();
+    const token = state.speakToken;
+    setSpeakingUi(true, "Starting the weather briefing.");
+
+    const browserSpoke = await speakWithBrowser();
+    if (token !== state.speakToken) return false;
+    if (browserSpoke) return true;
+
+    const audioSpoke = await speakWithAudio();
+    if (token !== state.speakToken) return false;
+    if (audioSpoke) return true;
+
+    setSpeakingUi(false, "Could not play the briefing. Check volume and tap Hear briefing again.");
+    return false;
   }
 
   async function locate() {
@@ -489,6 +580,7 @@
 
   function hearBriefing(event) {
     if (event) event.preventDefault();
+    unlockAudio();
     speakBriefing();
   }
 
