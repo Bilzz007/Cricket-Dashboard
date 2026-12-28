@@ -1,0 +1,25 @@
+name: Local Weather tests
+
+on:
+  push:
+    paths:
+      - "local-weather/**"
+      - ".github/workflows/local-weather-tests.yml"
+  pull_request:
+    paths:
+      - "local-weather/**"
+      - ".github/workflows/local-weather-tests.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: local-weather
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run weather tests
+        run: npm test

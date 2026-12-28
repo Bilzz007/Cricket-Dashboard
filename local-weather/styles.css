@@ -190,6 +190,18 @@ body {
   animation: spin 6s linear infinite;
 }
 
+.glyph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  color: #041018;
+  text-shadow: 0 0 12px rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+  z-index: 2;
+}
+
 .core {
   inset: 72px;
   background:
@@ -251,9 +263,26 @@ body[data-mood="storm"] .core {
   color: var(--text);
 }
 
+.hear-hint {
+  margin: 10px 0 0;
+  color: var(--cyan);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+}
+
+.hear-hint[hidden] {
+  display: none;
+}
+
+.hear-btn {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
 .metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   width: min(720px, 100%);
   margin: 28px 0 0;
@@ -285,6 +314,18 @@ body[data-mood="storm"] .core {
   font-family: var(--font-display);
   font-size: 0.95rem;
   color: var(--cyan);
+}
+
+.sunline {
+  margin: 14px 0 0;
+  color: var(--gold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.82rem;
+}
+
+.sunline[hidden] {
+  display: none;
 }
 
 .hours {
@@ -424,6 +465,10 @@ body.is-loading .temp {
 
   .core {
     inset: 54px;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

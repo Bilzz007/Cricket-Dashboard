@@ -1,4 +1,5 @@
 (() => {
+  const core = window.WeatherCore;
   const els = {
     sky: document.getElementById("sky"),
     status: document.getElementById("status"),
@@ -7,11 +8,16 @@
     condition: document.getElementById("condition"),
     temp: document.getElementById("temp"),
     briefing: document.getElementById("briefing"),
+    hearHint: document.getElementById("hearHint"),
     metrics: document.getElementById("metrics"),
     feels: document.getElementById("feels"),
     humidity: document.getElementById("humidity"),
     wind: document.getElementById("wind"),
     range: document.getElementById("range"),
+    uv: document.getElementById("uv"),
+    visibility: document.getElementById("visibility"),
+    sunline: document.getElementById("sunline"),
+    glyph: document.getElementById("glyph"),
     hours: document.getElementById("hours"),
     updated: document.getElementById("updated"),
     voiceBtn: document.getElementById("voiceBtn"),
@@ -21,63 +27,17 @@
     canvas: document.getElementById("atmosphere"),
   };
 
-  const WMO = {
-    0: { label: "Clear sky", mood: "clear" },
-    1: { label: "Mainly clear", mood: "clear" },
-    2: { label: "Partly cloudy", mood: "cloud" },
-    3: { label: "Overcast", mood: "cloud" },
-    45: { label: "Fog", mood: "cloud" },
-    48: { label: "Icy fog", mood: "cloud" },
-    51: { label: "Light drizzle", mood: "rain" },
-    53: { label: "Drizzle", mood: "rain" },
-    55: { label: "Heavy drizzle", mood: "rain" },
-    56: { label: "Freezing drizzle", mood: "rain" },
-    57: { label: "Freezing drizzle", mood: "rain" },
-    61: { label: "Light rain", mood: "rain" },
-    63: { label: "Rain", mood: "rain" },
-    65: { label: "Heavy rain", mood: "rain" },
-    66: { label: "Freezing rain", mood: "rain" },
-    67: { label: "Freezing rain", mood: "rain" },
-    71: { label: "Light snow", mood: "snow" },
-    73: { label: "Snow", mood: "snow" },
-    75: { label: "Heavy snow", mood: "snow" },
-    77: { label: "Snow grains", mood: "snow" },
-    80: { label: "Light showers", mood: "rain" },
-    81: { label: "Showers", mood: "rain" },
-    82: { label: "Heavy showers", mood: "rain" },
-    85: { label: "Snow showers", mood: "snow" },
-    86: { label: "Heavy snow showers", mood: "snow" },
-    95: { label: "Thunderstorm", mood: "storm" },
-    96: { label: "Thunderstorm with hail", mood: "storm" },
-    99: { label: "Thunderstorm with hail", mood: "storm" },
-  };
-
-  const FAHRENHEIT_COUNTRIES = new Set(["US", "LR", "MM", "BS", "BZ", "KY", "PW"]);
-
   const state = {
     briefing: "",
-    units: metricUnits(),
+    units: core.unitsForCountry(""),
     particles: [],
     mood: "clear",
     raf: 0,
     timezone: undefined,
     lastFix: null,
-    spokenOnce: false,
     booting: false,
-    refreshTimer: 0,
+    speaking: false,
   };
-
-  function metricUnits() {
-    return { temp: "celsius", wind: "kmh", tempLabel: "C", windLabel: "km/h", spokenWind: "kilometers per hour" };
-  }
-
-  function imperialUnits() {
-    return { temp: "fahrenheit", wind: "mph", tempLabel: "F", windLabel: "mph", spokenWind: "miles per hour" };
-  }
-
-  function weatherInfo(code) {
-    return WMO[code] || { label: "Current conditions", mood: "cloud" };
-  }
 
   function setStatus(text) {
     els.status.textContent = text;
@@ -86,6 +46,11 @@
   function setLoading(on) {
     document.body.classList.toggle("is-loading", on);
     document.body.classList.remove("is-error");
+  }
+
+  function showHearControls(on) {
+    els.voiceBtn.hidden = !on;
+    els.hearHint.hidden = !on;
   }
 
   function showError(message) {
@@ -98,7 +63,9 @@
     els.briefing.textContent = message;
     els.metrics.hidden = true;
     els.hours.hidden = true;
-    els.voiceBtn.hidden = true;
+    els.sunline.hidden = true;
+    els.glyph.textContent = "";
+    showHearControls(false);
     els.refreshBtn.hidden = true;
     els.retryBtn.hidden = false;
     els.updated.textContent = "Weather unavailable";
@@ -114,13 +81,6 @@
     return Number(hour);
   }
 
-  function greetingFor(timeZone) {
-    const hour = hourInZone(timeZone);
-    if (hour < 12) return "Good morning";
-    if (hour < 18) return "Good afternoon";
-    return "Good evening";
-  }
-
   function formatClock(timeZone) {
     return new Intl.DateTimeFormat([], {
       hour: "2-digit",
@@ -133,17 +93,8 @@
     els.clock.textContent = formatClock(state.timezone);
   }
 
-  function round(value) {
-    return Math.round(Number(value));
-  }
-
   function formatTemp(value) {
-    return `${round(value)}°${state.units.tempLabel}`;
-  }
-
-  function windCardinal(degrees) {
-    const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-    return dirs[Math.round(degrees / 45) % 8];
+    return `${core.round(value)}°${state.units.tempLabel}`;
   }
 
   async function getJson(url) {
@@ -271,9 +222,19 @@
         "wind_direction_10m",
         "is_day",
         "precipitation",
+        "uv_index",
+        "visibility",
+        "wind_gusts_10m",
       ].join(","),
       hourly: ["temperature_2m", "weather_code", "precipitation_probability"].join(","),
-      daily: ["temperature_2m_max", "temperature_2m_min", "precipitation_probability_max"].join(","),
+      daily: [
+        "temperature_2m_max",
+        "temperature_2m_min",
+        "precipitation_probability_max",
+        "sunrise",
+        "sunset",
+        "uv_index_max",
+      ].join(","),
       timezone: "auto",
       forecast_days: "2",
       temperature_unit: units.temp,
@@ -282,31 +243,8 @@
     return getJson(`https://api.open-meteo.com/v1/forecast?${params}`);
   }
 
-  function nextHours(weather) {
-    const times = weather.hourly?.time || [];
-    const temps = weather.hourly?.temperature_2m || [];
-    const codes = weather.hourly?.weather_code || [];
-    const rain = weather.hourly?.precipitation_probability || [];
-    const currentHour = String(weather.current?.time || "").slice(0, 13);
-    const items = [];
-
-    for (let i = 0; i < times.length && items.length < 6; i += 1) {
-      if (String(times[i]).slice(0, 13) < currentHour) continue;
-      const hour = Number(String(times[i]).slice(11, 13));
-      const suffix = hour >= 12 ? "PM" : "AM";
-      const hour12 = hour % 12 || 12;
-      items.push({
-        label: `${hour12} ${suffix}`,
-        temp: round(temps[i]),
-        rain: rain[i],
-        condition: weatherInfo(codes[i]).label,
-      });
-    }
-    return items;
-  }
-
   function renderHours(weather) {
-    const items = nextHours(weather);
+    const items = core.nextHours(weather, 6);
     els.hours.replaceChildren();
     for (const item of items) {
       const li = document.createElement("li");
@@ -315,7 +253,7 @@
       const rain = document.createElement("em");
       time.textContent = item.label;
       temp.textContent = `${item.temp}°`;
-      rain.textContent = item.rain == null ? item.condition : `${item.rain}% rain`;
+      rain.textContent = item.rain == null ? item.condition : `${item.condition} · ${item.rain}%`;
       li.append(time, temp, rain);
       els.hours.append(li);
     }
@@ -324,86 +262,115 @@
 
   function renderWeather(place, weather, source) {
     const current = weather.current;
-    const info = weatherInfo(current.weather_code);
-    const spokenTemp = `${round(current.temperature_2m)} degrees`;
-    const feels = `${round(current.apparent_temperature)} degrees`;
-    const wind = `${round(current.wind_speed_10m)} ${state.units.spokenWind}`;
-    const high = round(weather.daily.temperature_2m_max[0]);
-    const low = round(weather.daily.temperature_2m_min[0]);
-    const rainChance = weather.daily.precipitation_probability_max?.[0];
-    const rainLine =
-      rainChance == null
-        ? ""
-        : rainChance === 0
-          ? " No rain is expected today."
-          : ` Chance of rain today is ${rainChance} percent.`;
+    const info = core.weatherInfo(current.weather_code);
+    const high = core.round(weather.daily.temperature_2m_max[0]);
+    const low = core.round(weather.daily.temperature_2m_min[0]);
+    const sunrise = core.formatHourStamp(weather.daily.sunrise?.[0]);
+    const sunset = core.formatHourStamp(weather.daily.sunset?.[0]);
 
     state.timezone = weather.timezone;
-    state.briefing = `${greetingFor(weather.timezone)}. In ${place}, it is ${info.label.toLowerCase()} and ${spokenTemp}. Feels like ${feels}. Humidity ${current.relative_humidity_2m} percent. Wind ${wind}. Today's range is ${low} to ${high} degrees.${rainLine}`;
+    state.briefing = core.buildBriefing(
+      place,
+      weather,
+      state.units,
+      hourInZone(weather.timezone)
+    );
+    state.mood = info.mood;
 
-    const mood =
-      info.mood === "clear"
-        ? current.is_day
-          ? "day-clear"
-          : "night"
-        : info.mood === "storm"
-          ? "storm"
-          : info.mood === "rain"
-            ? "rain"
-            : current.is_day
-              ? "day-clear"
-              : "night";
-
+    const mood = core.moodFor(current.weather_code, current.is_day);
     els.sky.dataset.mood = mood;
     document.body.dataset.mood = mood;
-    state.mood = info.mood;
     setStatus(source === "network" ? "Approximate location" : current.is_day ? "Day watch" : "Night watch");
     els.place.textContent = place;
     els.condition.textContent = info.label;
-    els.temp.innerHTML = `${round(current.temperature_2m)}<span>°${state.units.tempLabel}</span>`;
+    els.glyph.textContent = core.glyphSymbol(core.glyphFor(current.weather_code, current.is_day));
+    els.temp.innerHTML = `${core.round(current.temperature_2m)}<span>°${state.units.tempLabel}</span>`;
     els.briefing.textContent = state.briefing;
     els.feels.textContent = formatTemp(current.apparent_temperature);
     els.humidity.textContent = `${current.relative_humidity_2m}%`;
-    els.wind.textContent = `${round(current.wind_speed_10m)} ${state.units.windLabel} ${windCardinal(current.wind_direction_10m)}`;
+    els.wind.textContent = `${core.round(current.wind_speed_10m)} ${state.units.windLabel} ${core.windCardinal(current.wind_direction_10m)}`;
     els.range.textContent = `${low}° / ${high}°`;
+    els.uv.textContent = core.uvLabel(current.is_day ? current.uv_index : weather.daily.uv_index_max?.[0]);
+    els.visibility.textContent = core.formatVisibility(current.visibility, state.units);
     els.metrics.hidden = false;
+    if (sunrise && sunset) {
+      els.sunline.hidden = false;
+      els.sunline.textContent = `Sunrise ${sunrise}  ·  Sunset ${sunset}`;
+    } else {
+      els.sunline.hidden = true;
+    }
     renderHours(weather);
     tickClock();
     els.updated.textContent = `Updated ${formatClock(weather.timezone)}`;
     els.refreshBtn.hidden = false;
     els.retryBtn.hidden = true;
+    showHearControls(true);
+    els.voiceBtn.textContent = "Hear briefing";
+    els.hearHint.textContent = window.speechSynthesis
+      ? "Tap Hear briefing to listen."
+      : "This browser cannot speak the briefing.";
     document.body.classList.remove("is-loading", "is-error");
     seedParticles();
   }
 
-  function speakBriefing() {
-    if (!state.briefing || !window.speechSynthesis) return false;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(state.briefing);
-    utterance.rate = 0.94;
-    utterance.pitch = 0.9;
+  function pickVoice() {
     const voices = window.speechSynthesis.getVoices();
-    const preferred =
+    return (
       voices.find((voice) => /en-GB/i.test(voice.lang) && /male|daniel|george|ryan/i.test(voice.name)) ||
       voices.find((voice) => /en-GB/i.test(voice.lang)) ||
-      voices.find((voice) => /^en/i.test(voice.lang));
-    if (preferred) utterance.voice = preferred;
-    window.speechSynthesis.speak(utterance);
-    state.spokenOnce = true;
-    return true;
+      voices.find((voice) => /^en/i.test(voice.lang)) ||
+      null
+    );
   }
 
-  function armVoice() {
-    els.voiceBtn.hidden = false;
-    const started = speakBriefing();
-    if (!started) return;
-    window.setTimeout(() => {
-      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-        els.voiceBtn.hidden = true;
-      } else {
-        els.voiceBtn.hidden = false;
+  function speakBriefing(useVoice) {
+    if (!state.briefing) return false;
+    if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") {
+      els.hearHint.hidden = false;
+      els.hearHint.textContent = "This browser cannot speak the briefing.";
+      return false;
+    }
+
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+      window.speechSynthesis.cancel();
+    }
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+
+    const utterance = new SpeechSynthesisUtterance(state.briefing);
+    utterance.lang = "en-US";
+    utterance.rate = 0.94;
+    utterance.pitch = 0.9;
+    utterance.volume = 1;
+    if (useVoice !== false) {
+      const voice = pickVoice();
+      if (voice) utterance.voice = voice;
+    }
+
+    utterance.onstart = () => {
+      state.speaking = true;
+      els.voiceBtn.textContent = "Speaking";
+      els.hearHint.textContent = "Speaking the weather briefing.";
+    };
+    utterance.onend = () => {
+      state.speaking = false;
+      els.voiceBtn.textContent = "Hear briefing";
+      els.hearHint.textContent = "Tap Hear briefing to listen again.";
+    };
+    utterance.onerror = () => {
+      if (useVoice !== false) {
+        speakBriefing(false);
+        return;
       }
-    }, 450);
+      state.speaking = false;
+      els.voiceBtn.textContent = "Hear briefing";
+      els.hearHint.hidden = false;
+      els.hearHint.textContent = "Could not play the briefing. Tap Hear briefing again.";
+    };
+
+    window.speechSynthesis.speak(utterance);
+    return true;
   }
 
   async function locate() {
@@ -425,7 +392,6 @@
   async function boot(options = {}) {
     if (state.booting) return;
     state.booting = true;
-    const speak = options.speak !== false;
     const keepReading = !els.metrics.hidden;
     setLoading(true);
     els.retryBtn.hidden = true;
@@ -444,13 +410,9 @@
         ? { place: location.place, countryCode: location.countryCode || "" }
         : await resolvePlace(location.latitude, location.longitude, "Current location");
 
-      state.units = FAHRENHEIT_COUNTRIES.has(String(resolved.countryCode).toUpperCase())
-        ? imperialUnits()
-        : metricUnits();
-
+      state.units = core.unitsForCountry(resolved.countryCode);
       const weather = await fetchWeather(location.latitude, location.longitude, state.units);
       renderWeather(resolved.place, weather, location.source);
-      if (speak) armVoice();
     } catch (_error) {
       showError("I could not read the weather for your location. Check the connection and try again.");
     } finally {
@@ -470,7 +432,7 @@
   }
 
   function seedParticles() {
-    const count = state.mood === "rain" || state.mood === "storm" ? 90 : 48;
+    const count = state.mood === "rain" || state.mood === "storm" || state.mood === "snow" ? 90 : 48;
     state.particles = Array.from({ length: count }, () => ({
       x: Math.random() * window.innerWidth,
       y: Math.random() * window.innerHeight,
@@ -483,8 +445,24 @@
     const ctx = els.canvas.getContext("2d");
     ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     const raining = state.mood === "rain" || state.mood === "storm";
+    const snowing = state.mood === "snow";
+    if (state.mood === "storm" && Math.random() > 0.985) {
+      ctx.fillStyle = "rgba(210, 230, 255, 0.08)";
+      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+    }
     for (const particle of state.particles) {
-      if (raining) {
+      if (snowing) {
+        particle.y += 1.4 * particle.z;
+        particle.x += Math.sin((particle.y + particle.x) / 28) * 0.6;
+        if (particle.y > window.innerHeight) {
+          particle.y = -8;
+          particle.x = Math.random() * window.innerWidth;
+        }
+        ctx.fillStyle = `rgba(230, 245, 255, ${0.35 + particle.z * 0.35})`;
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, 1.2 + particle.z, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (raining) {
         particle.y += 8 * particle.z;
         particle.x += particle.drift;
         if (particle.y > window.innerHeight) {
@@ -509,46 +487,45 @@
     state.raf = window.requestAnimationFrame(drawAtmosphere);
   }
 
-  function hearBriefing() {
-    if (!state.briefing) return;
+  function hearBriefing(event) {
+    if (event) event.preventDefault();
     speakBriefing();
-    els.voiceBtn.hidden = true;
   }
 
   els.voiceBtn.addEventListener("click", hearBriefing);
   els.reactorBtn.addEventListener("click", hearBriefing);
 
   els.retryBtn.addEventListener("click", () => {
-    boot({ speak: true });
+    boot();
   });
 
   els.refreshBtn.addEventListener("click", () => {
-    boot({ speak: false, reuseFix: true });
+    boot({ reuseFix: true });
   });
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && state.lastFix) {
-      boot({ speak: false, reuseFix: true });
+      boot({ reuseFix: true });
     }
   });
 
   window.addEventListener("resize", resizeCanvas);
   if (window.speechSynthesis) {
-    window.speechSynthesis.onvoiceschanged = () => {};
+    window.speechSynthesis.addEventListener("voiceschanged", () => {});
   }
 
   resizeCanvas();
   seedParticles();
   tickClock();
   window.setInterval(tickClock, 15000);
-  state.refreshTimer = window.setInterval(() => {
+  window.setInterval(() => {
     if (document.visibilityState === "visible" && state.lastFix) {
-      boot({ speak: false, reuseFix: true });
+      boot({ reuseFix: true });
     }
   }, 10 * 60 * 1000);
 
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     drawAtmosphere();
   }
-  boot({ speak: true });
+  boot();
 })();
