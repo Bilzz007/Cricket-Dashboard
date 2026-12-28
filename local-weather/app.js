@@ -313,9 +313,11 @@
     els.retryBtn.hidden = true;
     showHearControls(true);
     els.voiceBtn.textContent = "Hear briefing";
-    els.hearHint.textContent = window.speechSynthesis
-      ? "Tap Hear briefing to listen."
-      : "This browser cannot speak the briefing.";
+    els.hearHint.textContent = isAppleMobile()
+      ? "Tap Hear briefing. Turn the volume up."
+      : window.speechSynthesis
+        ? "Tap Hear briefing to listen."
+        : "This browser cannot speak the briefing.";
     document.body.classList.remove("is-loading", "is-error");
     seedParticles();
   }
@@ -335,6 +337,18 @@
     els.voiceBtn.textContent = on ? "Speaking" : "Hear briefing";
     els.hearHint.hidden = false;
     els.hearHint.textContent = message;
+  }
+
+  function isAppleMobile() {
+    const ua = navigator.userAgent || "";
+    return /iP(hone|ad|od)/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+
+  function briefingAudioUrl(text) {
+    return (
+      "https://libre-tts-nu.vercel.app/api/tts?v=en-US-EricNeural&r=0%25&p=0Hz&t=" +
+      encodeURIComponent(text)
+    );
   }
 
   function unlockAudio() {
@@ -418,9 +432,7 @@
   function playAudioChunk(text) {
     return new Promise((resolve, reject) => {
       const audio = els.briefingAudio;
-      const url =
-        "https://libre-tts-nu.vercel.app/api/tts?v=en-US-EricNeural&r=0%25&p=0Hz&t=" +
-        encodeURIComponent(text);
+      const url = briefingAudioUrl(text);
       audio.src = url;
       audio.onended = () => resolve();
       audio.onerror = () => reject(new Error("Audio briefing failed"));
@@ -446,8 +458,34 @@
     }
   }
 
+  function playBriefingOnApple() {
+    if (!state.briefing || !els.briefingAudio) return false;
+    stopSpeaking();
+    const audio = els.briefingAudio;
+    audio.setAttribute("playsinline", "true");
+    audio.setAttribute("webkit-playsinline", "true");
+    audio.src = briefingAudioUrl(state.briefing);
+    setSpeakingUi(true, "Speaking the weather briefing.");
+    audio.onended = () => {
+      setSpeakingUi(false, "Tap Hear briefing to listen again.");
+    };
+    audio.onerror = () => {
+      setSpeakingUi(false, "Could not play the briefing. Turn the volume up and tap Hear briefing again.");
+    };
+    const playAttempt = audio.play();
+    if (playAttempt && playAttempt.catch) {
+      playAttempt.catch(() => {
+        setSpeakingUi(false, "Could not play the briefing. Turn the volume up and tap Hear briefing again.");
+      });
+    }
+    return true;
+  }
+
   async function speakBriefing() {
     if (!state.briefing) return false;
+    if (isAppleMobile()) {
+      return playBriefingOnApple();
+    }
     stopSpeaking();
     const token = state.speakToken;
     setSpeakingUi(true, "Starting the weather briefing.");

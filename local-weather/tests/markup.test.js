@@ -63,6 +63,10 @@ describe("page structure", () => {
     assert.match(app, /speechSynthesis\.speak/);
     assert.match(app, /libre-tts-nu\.vercel\.app\/api\/tts/);
     assert.match(app, /state\.utterance = utterance/);
+    assert.match(app, /function isAppleMobile/);
+    assert.match(app, /function playBriefingOnApple/);
+    assert.match(app, /audio\.play\(\)/);
+    assert.match(html, /playsinline/);
     assert.doesNotMatch(
       app,
       /armVoice\(/,
