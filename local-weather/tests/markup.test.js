@@ -62,6 +62,8 @@ describe("page structure", () => {
     assert.match(app, /reactorBtn\.addEventListener\("click"/);
     assert.match(app, /speechSynthesis\.speak/);
     assert.match(app, /libre-tts-nu\.vercel\.app\/api\/tts/);
+    assert.match(app, /en-GB-RyanNeural/);
+    assert.doesNotMatch(app, /en-US-EricNeural/);
     assert.match(app, /state\.utterance = utterance/);
     assert.match(app, /function isAppleMobile/);
     assert.match(app, /function playBriefingOnApple/);
