@@ -36,12 +36,14 @@
           <span class="ring ring-b"></span>
           <span class="ring ring-c"></span>
           <span class="core"></span>
+          <span class="glyph" id="glyph" aria-hidden="true"></span>
         </button>
 
         <p class="place" id="place">Locating you</p>
         <p class="condition" id="condition">Reading the sky</p>
         <p class="temp" id="temp">--<span>°</span></p>
         <p class="briefing" id="briefing">Stand by. Weather for your location is coming online.</p>
+        <p class="hear-hint" id="hearHint" hidden>Tap Hear briefing to listen.</p>
 
         <dl class="metrics" id="metrics" hidden>
           <div>
@@ -60,8 +62,17 @@
             <dt>Today</dt>
             <dd id="range">--</dd>
           </div>
+          <div>
+            <dt>UV</dt>
+            <dd id="uv">--</dd>
+          </div>
+          <div>
+            <dt>Visibility</dt>
+            <dd id="visibility">--</dd>
+          </div>
         </dl>
 
+        <p class="sunline" id="sunline" hidden></p>
         <ol class="hours" id="hours" hidden></ol>
       </section>
 
@@ -70,11 +81,12 @@
         <div class="actions">
           <button type="button" class="voice-btn" id="retryBtn" hidden>Try again</button>
           <button type="button" class="voice-btn" id="refreshBtn" hidden>Refresh</button>
-          <button type="button" class="voice-btn" id="voiceBtn" hidden>Hear briefing</button>
+          <button type="button" class="voice-btn hear-btn" id="voiceBtn" hidden>Hear briefing</button>
         </div>
       </footer>
     </main>
 
+    <script src="weather-core.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

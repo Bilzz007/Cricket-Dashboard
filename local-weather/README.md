@@ -2,7 +2,15 @@
 
 A single-screen weather display. Open it, allow location if asked, and it reports the weather for where you are.
 
-It shows only weather: place, conditions, temperature, feels-like, humidity, wind, today's high and low, rain chance, and the next few hours. A short spoken briefing plays when the browser allows it. Tap the core or Hear briefing to hear it again.
+It shows only weather: place, conditions, temperature, feels-like, humidity, wind, today's range, UV, visibility, sunrise, sunset, rain chance, and the next few hours. Tap Hear briefing or the core to hear the weather. Browsers block speech until you tap.
+
+## Tests
+
+```bash
+npm test
+```
+
+The tests check weather formatting, missing forecast data, page structure, and that the hear button stays available for a tap. GitHub Actions runs the same suite on changes to this folder.
 
 ## Open locally
 
