@@ -2,7 +2,7 @@
 
 A single-screen weather display. Open it, allow location if asked, and it reports the weather for where you are.
 
-It shows only weather: place, conditions, temperature, feels-like, humidity, wind, today's range, UV, visibility, sunrise, sunset, rain chance, and the next few hours. Tap Hear briefing or the core to hear the weather. On iPhone, the page plays the briefing as audio, so turn the volume up. If the browser cannot speak, the page uses that same audio playback.
+It shows only weather: place, conditions, temperature, feels-like, humidity, wind, today's range, UV, visibility, sunrise, sunset, rain chance, and the next few hours. Tap Hear briefing or the core to hear the weather. The spoken voice is a calm British male voice, delivered a little slower. On iPhone, the page plays the briefing as audio, so turn the volume up.
 
 ## Tests
 

@@ -346,7 +346,7 @@
 
   function briefingAudioUrl(text) {
     return (
-      "https://libre-tts-nu.vercel.app/api/tts?v=en-US-EricNeural&r=0%25&p=0Hz&t=" +
+      "https://libre-tts-nu.vercel.app/api/tts?v=en-GB-RyanNeural&r=-10%25&p=-6Hz&t=" +
       encodeURIComponent(text)
     );
   }
@@ -391,9 +391,9 @@
       const token = state.speakToken;
       const utterance = new SpeechSynthesisUtterance(state.briefing);
       state.utterance = utterance;
-      utterance.lang = "en-US";
-      utterance.rate = 0.94;
-      utterance.pitch = 0.9;
+      utterance.lang = "en-GB";
+      utterance.rate = 0.88;
+      utterance.pitch = 0.82;
       utterance.volume = 1;
       const voice = pickVoice();
       if (voice) utterance.voice = voice;
