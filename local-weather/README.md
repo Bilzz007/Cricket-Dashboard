@@ -2,7 +2,7 @@
 
 A single-screen weather display. Open it, allow location if asked, and it reports the weather for where you are.
 
-It shows only weather: place, conditions, temperature, feels-like, humidity, wind, today's range, UV, visibility, sunrise, sunset, rain chance, and the next few hours. Tap Hear briefing or the core to hear the weather. Browsers block speech until you tap.
+It shows only weather: place, conditions, temperature, feels-like, humidity, wind, today's range, UV, visibility, sunrise, sunset, rain chance, and the next few hours. Tap Hear briefing or the core to hear the weather. If the browser cannot speak, the page plays the briefing as audio.
 
 ## Tests
 

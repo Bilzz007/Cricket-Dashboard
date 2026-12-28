@@ -185,6 +185,35 @@
     return isDay ? "day-clear" : "night";
   }
 
+  function chunkSpeech(text, maxLength) {
+    const limit = maxLength || 160;
+    const source = String(text || "").trim();
+    if (!source) return [];
+    const sentences = source.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [source];
+    const chunks = [];
+    let current = "";
+
+    for (const sentence of sentences) {
+      const piece = sentence.trim();
+      if (!piece) continue;
+      if ((current + " " + piece).trim().length <= limit) {
+        current = (current + " " + piece).trim();
+      } else {
+        if (current) chunks.push(current);
+        if (piece.length <= limit) {
+          current = piece;
+        } else {
+          for (let i = 0; i < piece.length; i += limit) {
+            chunks.push(piece.slice(i, i + limit));
+          }
+          current = "";
+        }
+      }
+    }
+    if (current) chunks.push(current);
+    return chunks;
+  }
+
   function buildBriefing(place, weather, units, hour) {
     const current = weather.current;
     const info = weatherInfo(current.weather_code);
@@ -217,6 +246,7 @@
     nextHours,
     moodFor,
     buildBriefing,
+    chunkSpeech,
     round,
   };
 });

@@ -32,8 +32,9 @@ const requiredIds = [
   "refreshBtn",
   "reactorBtn",
   "atmosphere",
-  "hearHint",
-];
+    "hearHint",
+    "briefingAudio",
+  ];
 
 describe("page structure", () => {
   it("includes every element the weather screen reads", () => {
@@ -60,6 +61,8 @@ describe("page structure", () => {
     assert.match(app, /voiceBtn\.addEventListener\("click"/);
     assert.match(app, /reactorBtn\.addEventListener\("click"/);
     assert.match(app, /speechSynthesis\.speak/);
+    assert.match(app, /libre-tts-nu\.vercel\.app\/api\/tts/);
+    assert.match(app, /state\.utterance = utterance/);
     assert.doesNotMatch(
       app,
       /armVoice\(/,

@@ -120,4 +120,14 @@ describe("forecast helpers", () => {
   it("does not invent hourly rows when forecast data is missing", () => {
     assert.deepEqual(core.nextHours({}, 6), []);
   });
+
+  it("splits a long briefing into speakable audio chunks", () => {
+    const chunks = core.chunkSpeech(
+      "Good evening. Dubai is clear sky, 18 degrees, and feels like 19 degrees. Wind is 5 kilometers per hour from the east. No rain is expected today.",
+      80
+    );
+    assert.ok(chunks.length >= 2);
+    assert.ok(chunks.every((chunk) => chunk.length <= 80));
+    assert.equal(core.chunkSpeech("", 80).length, 0);
+  });
 });
