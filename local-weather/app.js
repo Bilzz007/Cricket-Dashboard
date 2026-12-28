@@ -2,6 +2,7 @@
   const els = {
     sky: document.getElementById("sky"),
     status: document.getElementById("status"),
+    clock: document.getElementById("clock"),
     place: document.getElementById("place"),
     condition: document.getElementById("condition"),
     temp: document.getElementById("temp"),
@@ -11,9 +12,12 @@
     humidity: document.getElementById("humidity"),
     wind: document.getElementById("wind"),
     range: document.getElementById("range"),
+    hours: document.getElementById("hours"),
     updated: document.getElementById("updated"),
     voiceBtn: document.getElementById("voiceBtn"),
     retryBtn: document.getElementById("retryBtn"),
+    refreshBtn: document.getElementById("refreshBtn"),
+    reactorBtn: document.getElementById("reactorBtn"),
     canvas: document.getElementById("atmosphere"),
   };
 
@@ -48,20 +52,27 @@
     99: { label: "Thunderstorm with hail", mood: "storm" },
   };
 
+  const FAHRENHEIT_COUNTRIES = new Set(["US", "LR", "MM", "BS", "BZ", "KY", "PW"]);
+
   const state = {
     briefing: "",
-    units: detectUnits(),
+    units: metricUnits(),
     particles: [],
     mood: "clear",
     raf: 0,
+    timezone: undefined,
+    lastFix: null,
+    spokenOnce: false,
+    booting: false,
+    refreshTimer: 0,
   };
 
-  function detectUnits() {
-    const locale = navigator.language || "en";
-    const fahrenheit = /\b(US|LR|MM)\b/i.test(locale) || locale.toLowerCase().endsWith("-us");
-    return fahrenheit
-      ? { temp: "fahrenheit", wind: "mph", tempLabel: "F", windLabel: "mph" }
-      : { temp: "celsius", wind: "kmh", tempLabel: "C", windLabel: "km/h" };
+  function metricUnits() {
+    return { temp: "celsius", wind: "kmh", tempLabel: "C", windLabel: "km/h", spokenWind: "kilometers per hour" };
+  }
+
+  function imperialUnits() {
+    return { temp: "fahrenheit", wind: "mph", tempLabel: "F", windLabel: "mph", spokenWind: "miles per hour" };
   }
 
   function weatherInfo(code) {
@@ -86,16 +97,40 @@
     els.temp.innerHTML = "--<span>°</span>";
     els.briefing.textContent = message;
     els.metrics.hidden = true;
+    els.hours.hidden = true;
     els.voiceBtn.hidden = true;
+    els.refreshBtn.hidden = true;
     els.retryBtn.hidden = false;
     els.updated.textContent = "Weather unavailable";
   }
 
-  function greetingFor(date) {
-    const hour = date.getHours();
+  function hourInZone(timeZone) {
+    if (!timeZone) return new Date().getHours();
+    const hour = new Intl.DateTimeFormat("en-GB", {
+      hour: "numeric",
+      hour12: false,
+      timeZone,
+    }).format(new Date());
+    return Number(hour);
+  }
+
+  function greetingFor(timeZone) {
+    const hour = hourInZone(timeZone);
     if (hour < 12) return "Good morning";
     if (hour < 18) return "Good afternoon";
     return "Good evening";
+  }
+
+  function formatClock(timeZone) {
+    return new Intl.DateTimeFormat([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: timeZone || undefined,
+    }).format(new Date());
+  }
+
+  function tickClock() {
+    els.clock.textContent = formatClock(state.timezone);
   }
 
   function round(value) {
@@ -160,6 +195,7 @@
           latitude: Number(data.latitude),
           longitude: Number(data.longitude),
           place: [data.city, data.country].filter(Boolean).join(", "),
+          countryCode: data.country_code || "",
           source: "network",
         };
       }
@@ -175,6 +211,7 @@
       latitude: Number(data.latitude),
       longitude: Number(data.longitude),
       place: [data.city, data.country].filter(Boolean).join(", "),
+      countryCode: data.country_code || "",
       source: "network",
     };
   }
@@ -185,14 +222,18 @@
       longitude: String(longitude),
       localityLanguage: "en",
     });
-    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?${params}`;
 
     try {
-      const data = await getJson(url);
+      const data = await getJson(
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?${params}`
+      );
       const city = data.city || data.locality || data.principalSubdivision;
       const country = data.countryName;
       if (city || country) {
-        return [city, country].filter(Boolean).join(", ");
+        return {
+          place: [city, country].filter(Boolean).join(", "),
+          countryCode: data.countryCode || "",
+        };
       }
     } catch (_error) {
       // Fall through to the backup locator.
@@ -205,16 +246,19 @@
       });
       const data = await getJson(`https://geocoding.sh/reverse-geocode?${backup}`);
       if (data.city || data.country) {
-        return [data.city, data.country].filter(Boolean).join(", ");
+        return {
+          place: [data.city, data.country].filter(Boolean).join(", "),
+          countryCode: data.country_code || "",
+        };
       }
     } catch (_error) {
       // Keep the fallback label.
     }
 
-    return fallback || "Current location";
+    return { place: fallback || "Current location", countryCode: "" };
   }
 
-  async function fetchWeather(latitude, longitude) {
+  async function fetchWeather(latitude, longitude, units) {
     const params = new URLSearchParams({
       latitude: String(latitude),
       longitude: String(longitude),
@@ -226,27 +270,76 @@
         "wind_speed_10m",
         "wind_direction_10m",
         "is_day",
+        "precipitation",
       ].join(","),
-      daily: ["temperature_2m_max", "temperature_2m_min"].join(","),
+      hourly: ["temperature_2m", "weather_code", "precipitation_probability"].join(","),
+      daily: ["temperature_2m_max", "temperature_2m_min", "precipitation_probability_max"].join(","),
       timezone: "auto",
-      forecast_days: "1",
-      temperature_unit: state.units.temp,
-      wind_speed_unit: state.units.wind,
+      forecast_days: "2",
+      temperature_unit: units.temp,
+      wind_speed_unit: units.wind,
     });
     return getJson(`https://api.open-meteo.com/v1/forecast?${params}`);
   }
 
-  function renderWeather(place, weather) {
+  function nextHours(weather) {
+    const times = weather.hourly?.time || [];
+    const temps = weather.hourly?.temperature_2m || [];
+    const codes = weather.hourly?.weather_code || [];
+    const rain = weather.hourly?.precipitation_probability || [];
+    const currentHour = String(weather.current?.time || "").slice(0, 13);
+    const items = [];
+
+    for (let i = 0; i < times.length && items.length < 6; i += 1) {
+      if (String(times[i]).slice(0, 13) < currentHour) continue;
+      const hour = Number(String(times[i]).slice(11, 13));
+      const suffix = hour >= 12 ? "PM" : "AM";
+      const hour12 = hour % 12 || 12;
+      items.push({
+        label: `${hour12} ${suffix}`,
+        temp: round(temps[i]),
+        rain: rain[i],
+        condition: weatherInfo(codes[i]).label,
+      });
+    }
+    return items;
+  }
+
+  function renderHours(weather) {
+    const items = nextHours(weather);
+    els.hours.replaceChildren();
+    for (const item of items) {
+      const li = document.createElement("li");
+      const time = document.createElement("span");
+      const temp = document.createElement("strong");
+      const rain = document.createElement("em");
+      time.textContent = item.label;
+      temp.textContent = `${item.temp}°`;
+      rain.textContent = item.rain == null ? item.condition : `${item.rain}% rain`;
+      li.append(time, temp, rain);
+      els.hours.append(li);
+    }
+    els.hours.hidden = items.length === 0;
+  }
+
+  function renderWeather(place, weather, source) {
     const current = weather.current;
     const info = weatherInfo(current.weather_code);
-    const localNow = new Date();
     const spokenTemp = `${round(current.temperature_2m)} degrees`;
     const feels = `${round(current.apparent_temperature)} degrees`;
-    const wind = `${round(current.wind_speed_10m)} ${state.units.windLabel === "mph" ? "miles per hour" : "kilometers per hour"}`;
+    const wind = `${round(current.wind_speed_10m)} ${state.units.spokenWind}`;
     const high = round(weather.daily.temperature_2m_max[0]);
     const low = round(weather.daily.temperature_2m_min[0]);
+    const rainChance = weather.daily.precipitation_probability_max?.[0];
+    const rainLine =
+      rainChance == null
+        ? ""
+        : rainChance === 0
+          ? " No rain is expected today."
+          : ` Chance of rain today is ${rainChance} percent.`;
 
-    state.briefing = `${greetingFor(localNow)}. In ${place}, it is ${info.label.toLowerCase()} and ${spokenTemp}. Feels like ${feels}. Humidity ${current.relative_humidity_2m} percent. Wind ${wind}. Today's range is ${low} to ${high} degrees.`;
+    state.timezone = weather.timezone;
+    state.briefing = `${greetingFor(weather.timezone)}. In ${place}, it is ${info.label.toLowerCase()} and ${spokenTemp}. Feels like ${feels}. Humidity ${current.relative_humidity_2m} percent. Wind ${wind}. Today's range is ${low} to ${high} degrees.${rainLine}`;
 
     const mood =
       info.mood === "clear"
@@ -262,8 +355,9 @@
               : "night";
 
     els.sky.dataset.mood = mood;
+    document.body.dataset.mood = mood;
     state.mood = info.mood;
-    setStatus(current.is_day ? "Day watch" : "Night watch");
+    setStatus(source === "network" ? "Approximate location" : current.is_day ? "Day watch" : "Night watch");
     els.place.textContent = place;
     els.condition.textContent = info.label;
     els.temp.innerHTML = `${round(current.temperature_2m)}<span>°${state.units.tempLabel}</span>`;
@@ -273,7 +367,11 @@
     els.wind.textContent = `${round(current.wind_speed_10m)} ${state.units.windLabel} ${windCardinal(current.wind_direction_10m)}`;
     els.range.textContent = `${low}° / ${high}°`;
     els.metrics.hidden = false;
-    els.updated.textContent = `Updated ${new Date(current.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    renderHours(weather);
+    tickClock();
+    els.updated.textContent = `Updated ${formatClock(weather.timezone)}`;
+    els.refreshBtn.hidden = false;
+    els.retryBtn.hidden = true;
     document.body.classList.remove("is-loading", "is-error");
     seedParticles();
   }
@@ -282,8 +380,8 @@
     if (!state.briefing || !window.speechSynthesis) return false;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(state.briefing);
-    utterance.rate = 0.96;
-    utterance.pitch = 0.92;
+    utterance.rate = 0.94;
+    utterance.pitch = 0.9;
     const voices = window.speechSynthesis.getVoices();
     const preferred =
       voices.find((voice) => /en-GB/i.test(voice.lang) && /male|daniel|george|ryan/i.test(voice.name)) ||
@@ -291,24 +389,21 @@
       voices.find((voice) => /^en/i.test(voice.lang));
     if (preferred) utterance.voice = preferred;
     window.speechSynthesis.speak(utterance);
+    state.spokenOnce = true;
     return true;
   }
 
   function armVoice() {
     els.voiceBtn.hidden = false;
-    const trySpeak = () => {
-      const started = speakBriefing();
-      if (started) {
-        window.setTimeout(() => {
-          if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
-            els.voiceBtn.hidden = false;
-          } else {
-            els.voiceBtn.hidden = true;
-          }
-        }, 400);
+    const started = speakBriefing();
+    if (!started) return;
+    window.setTimeout(() => {
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        els.voiceBtn.hidden = true;
+      } else {
+        els.voiceBtn.hidden = false;
       }
-    };
-    trySpeak();
+    }, 450);
   }
 
   async function locate() {
@@ -327,26 +422,39 @@
     }
   }
 
-  async function boot() {
+  async function boot(options = {}) {
+    if (state.booting) return;
+    state.booting = true;
+    const speak = options.speak !== false;
+    const keepReading = !els.metrics.hidden;
     setLoading(true);
     els.retryBtn.hidden = true;
-    setStatus("Initializing");
+    setStatus(keepReading ? "Refreshing" : "Initializing");
     try {
-      const location = await locate();
+      const location = options.reuseFix && state.lastFix ? state.lastFix : await locate();
+      state.lastFix = location;
       setStatus("Reading weather");
-      els.place.textContent = location.place || "Current location";
-      els.briefing.textContent = "Reading the weather for your location.";
-      els.updated.textContent = "Fetching local conditions";
-      const [place, weather] = await Promise.all([
-        location.place
-          ? Promise.resolve(location.place)
-          : resolvePlace(location.latitude, location.longitude, "Current location"),
-        fetchWeather(location.latitude, location.longitude),
-      ]);
-      renderWeather(place, weather);
-      armVoice();
+      if (!keepReading) {
+        els.place.textContent = location.place || "Current location";
+        els.briefing.textContent = "Reading the weather for your location.";
+        els.updated.textContent = "Fetching local conditions";
+      }
+
+      const resolved = location.place
+        ? { place: location.place, countryCode: location.countryCode || "" }
+        : await resolvePlace(location.latitude, location.longitude, "Current location");
+
+      state.units = FAHRENHEIT_COUNTRIES.has(String(resolved.countryCode).toUpperCase())
+        ? imperialUnits()
+        : metricUnits();
+
+      const weather = await fetchWeather(location.latitude, location.longitude, state.units);
+      renderWeather(resolved.place, weather, location.source);
+      if (speak) armVoice();
     } catch (_error) {
-      showError("I could not read the weather for your location. Check the connection and open this page again.");
+      showError("I could not read the weather for your location. Check the connection and try again.");
+    } finally {
+      state.booting = false;
     }
   }
 
@@ -401,13 +509,27 @@
     state.raf = window.requestAnimationFrame(drawAtmosphere);
   }
 
-  els.voiceBtn.addEventListener("click", () => {
+  function hearBriefing() {
+    if (!state.briefing) return;
     speakBriefing();
     els.voiceBtn.hidden = true;
-  });
+  }
+
+  els.voiceBtn.addEventListener("click", hearBriefing);
+  els.reactorBtn.addEventListener("click", hearBriefing);
 
   els.retryBtn.addEventListener("click", () => {
-    boot();
+    boot({ speak: true });
+  });
+
+  els.refreshBtn.addEventListener("click", () => {
+    boot({ speak: false, reuseFix: true });
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.lastFix) {
+      boot({ speak: false, reuseFix: true });
+    }
   });
 
   window.addEventListener("resize", resizeCanvas);
@@ -417,8 +539,16 @@
 
   resizeCanvas();
   seedParticles();
+  tickClock();
+  window.setInterval(tickClock, 15000);
+  state.refreshTimer = window.setInterval(() => {
+    if (document.visibilityState === "visible" && state.lastFix) {
+      boot({ speak: false, reuseFix: true });
+    }
+  }, 10 * 60 * 1000);
+
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     drawAtmosphere();
   }
-  boot();
+  boot({ speak: true });
 })();

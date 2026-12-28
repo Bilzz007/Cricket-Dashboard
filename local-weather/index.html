@@ -26,16 +26,17 @@
     <main class="hud" id="hud">
       <header class="hud-top">
         <p class="brand">LOCAL WEATHER</p>
+        <p class="clock" id="clock">--:--</p>
         <p class="status" id="status">Initializing</p>
       </header>
 
       <section class="stage" aria-live="polite">
-        <div class="reactor" aria-hidden="true">
+        <button type="button" class="reactor" id="reactorBtn" aria-label="Hear the weather briefing">
           <span class="ring ring-a"></span>
           <span class="ring ring-b"></span>
           <span class="ring ring-c"></span>
           <span class="core"></span>
-        </div>
+        </button>
 
         <p class="place" id="place">Locating you</p>
         <p class="condition" id="condition">Reading the sky</p>
@@ -60,12 +61,17 @@
             <dd id="range">--</dd>
           </div>
         </dl>
+
+        <ol class="hours" id="hours" hidden></ol>
       </section>
 
       <footer class="hud-bottom">
         <p id="updated">Awaiting coordinates</p>
-        <button type="button" class="voice-btn" id="retryBtn" hidden>Try again</button>
-        <button type="button" class="voice-btn" id="voiceBtn" hidden>Hear briefing</button>
+        <div class="actions">
+          <button type="button" class="voice-btn" id="retryBtn" hidden>Try again</button>
+          <button type="button" class="voice-btn" id="refreshBtn" hidden>Refresh</button>
+          <button type="button" class="voice-btn" id="voiceBtn" hidden>Hear briefing</button>
+        </div>
       </footer>
     </main>
 

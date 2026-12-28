@@ -2,7 +2,7 @@
 
 A single-screen weather display. Open it, allow location if asked, and it reports the weather for where you are.
 
-It shows only weather: place, conditions, temperature, feels-like, humidity, wind, and today's high and low. A short spoken briefing plays when the browser allows it.
+It shows only weather: place, conditions, temperature, feels-like, humidity, wind, today's high and low, rain chance, and the next few hours. A short spoken briefing plays when the browser allows it. Tap the core or Hear briefing to hear it again.
 
 ## Open locally
 
