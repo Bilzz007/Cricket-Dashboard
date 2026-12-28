@@ -1,0 +1,329 @@
+:root {
+  --bg: #03070d;
+  --cyan: #5ef0ff;
+  --cyan-dim: rgba(94, 240, 255, 0.18);
+  --gold: #e0b14a;
+  --text: #e8f7ff;
+  --muted: rgba(232, 247, 255, 0.62);
+  --line: rgba(94, 240, 255, 0.28);
+  --danger: #ff8d7a;
+  --font-display: "Orbitron", "Segoe UI", sans-serif;
+  --font-body: "Rajdhani", "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.sky {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(18, 72, 96, 0.45), transparent 42%),
+    radial-gradient(circle at 80% 10%, rgba(224, 177, 74, 0.08), transparent 28%),
+    linear-gradient(180deg, #07111c 0%, #03070d 55%, #02050a 100%);
+}
+
+.sky[data-mood="day-clear"] {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(224, 177, 74, 0.22), transparent 32%),
+    radial-gradient(circle at 50% 50%, rgba(40, 120, 160, 0.28), transparent 46%),
+    linear-gradient(180deg, #0b1c2c 0%, #041018 100%);
+}
+
+.sky[data-mood="rain"],
+.sky[data-mood="storm"] {
+  background:
+    radial-gradient(circle at 50% 40%, rgba(40, 70, 110, 0.4), transparent 44%),
+    linear-gradient(180deg, #071018 0%, #02060b 100%);
+}
+
+.sky-glow {
+  position: absolute;
+  inset: 18% 12% auto;
+  height: 42%;
+  background: radial-gradient(circle, rgba(94, 240, 255, 0.12), transparent 68%);
+  filter: blur(8px);
+}
+
+.sky-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(94, 240, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(94, 240, 255, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at center, black 20%, transparent 78%);
+}
+
+#atmosphere {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.025) 0 1px,
+    transparent 1px 4px
+  );
+  mix-blend-mode: overlay;
+  opacity: 0.35;
+}
+
+.hud {
+  position: relative;
+  z-index: 1;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: max(20px, env(safe-area-inset-top)) 22px max(18px, env(safe-area-inset-bottom));
+}
+
+.hud-top,
+.hud-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.brand {
+  margin: 0;
+  color: var(--cyan);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+}
+
+.status {
+  margin: 0;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px 0 8px;
+}
+
+.reactor {
+  position: relative;
+  width: min(220px, 46vw);
+  height: min(220px, 46vw);
+  margin-bottom: 18px;
+}
+
+.ring,
+.core {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.ring-a {
+  border: 1px solid var(--line);
+  box-shadow: 0 0 24px rgba(94, 240, 255, 0.12), inset 0 0 24px rgba(94, 240, 255, 0.08);
+  animation: spin 18s linear infinite;
+}
+
+.ring-b {
+  inset: 16px;
+  border: 1px dashed rgba(224, 177, 74, 0.55);
+  animation: spin 12s linear infinite reverse;
+}
+
+.ring-c {
+  inset: 38px;
+  border: 2px solid rgba(94, 240, 255, 0.7);
+  border-left-color: transparent;
+  border-bottom-color: rgba(94, 240, 255, 0.15);
+  animation: spin 6s linear infinite;
+}
+
+.core {
+  inset: 72px;
+  background:
+    radial-gradient(circle at 40% 35%, #ffffff, #7af4ff 28%, #1287a3 62%, #05202c 100%);
+  box-shadow: 0 0 28px rgba(94, 240, 255, 0.7), 0 0 80px rgba(94, 240, 255, 0.25);
+  animation: pulse 3.4s ease-in-out infinite;
+}
+
+.place {
+  margin: 0;
+  font-family: var(--font-display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: clamp(0.85rem, 2.4vw, 1.05rem);
+  color: var(--gold);
+}
+
+.condition {
+  margin: 8px 0 0;
+  font-size: clamp(1.2rem, 3vw, 1.6rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.temp {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(4.4rem, 16vw, 7.4rem);
+  line-height: 0.95;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 28px rgba(94, 240, 255, 0.35);
+}
+
+.temp span {
+  font-size: 0.42em;
+  vertical-align: super;
+  color: var(--cyan);
+}
+
+.briefing {
+  max-width: 38rem;
+  margin: 16px 0 0;
+  font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  width: min(720px, 100%);
+  margin: 28px 0 0;
+  padding: 0;
+}
+
+.metrics[hidden],
+.voice-btn[hidden] {
+  display: none;
+}
+
+.metrics div {
+  border: 1px solid var(--line);
+  background: rgba(4, 16, 26, 0.55);
+  padding: 12px 10px 10px;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+.metrics dt {
+  margin: 0;
+  color: var(--muted);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+
+.metrics dd {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  color: var(--cyan);
+}
+
+.hud-bottom p {
+  margin: 0;
+}
+
+.voice-btn {
+  appearance: none;
+  border: 1px solid var(--cyan);
+  background: transparent;
+  color: var(--cyan);
+  font-family: var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.voice-btn:hover,
+.voice-btn:focus-visible {
+  background: var(--cyan-dim);
+  outline: none;
+}
+
+body.is-error .condition,
+body.is-error .briefing {
+  color: var(--danger);
+}
+
+body.is-loading .temp {
+  opacity: 0.45;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(1.04);
+    filter: brightness(1.15);
+  }
+}
+
+@media (max-width: 720px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hud-top,
+  .hud-bottom {
+    letter-spacing: 0.14em;
+    font-size: 0.7rem;
+  }
+
+  .reactor {
+    width: min(168px, 42vw);
+    height: min(168px, 42vw);
+  }
+
+  .core {
+    inset: 54px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring,
+  .core {
+    animation: none;
+  }
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#03070d" />
+    <meta name="description" content="Local Weather tells you the weather for wherever you are. Nothing else." />
+    <title>Local Weather</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Rajdhani:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="sky" data-mood="night" id="sky" aria-hidden="true">
+      <div class="sky-glow"></div>
+      <div class="sky-grid"></div>
+      <canvas id="atmosphere"></canvas>
+      <div class="scanlines"></div>
+    </div>
+
+    <main class="hud" id="hud">
+      <header class="hud-top">
+        <p class="brand">LOCAL WEATHER</p>
+        <p class="status" id="status">Initializing</p>
+      </header>
+
+      <section class="stage" aria-live="polite">
+        <div class="reactor" aria-hidden="true">
+          <span class="ring ring-a"></span>
+          <span class="ring ring-b"></span>
+          <span class="ring ring-c"></span>
+          <span class="core"></span>
+        </div>
+
+        <p class="place" id="place">Locating you</p>
+        <p class="condition" id="condition">Reading the sky</p>
+        <p class="temp" id="temp">--<span>°</span></p>
+        <p class="briefing" id="briefing">Stand by. Weather for your location is coming online.</p>
+
+        <dl class="metrics" id="metrics" hidden>
+          <div>
+            <dt>Feels like</dt>
+            <dd id="feels">--</dd>
+          </div>
+          <div>
+            <dt>Humidity</dt>
+            <dd id="humidity">--</dd>
+          </div>
+          <div>
+            <dt>Wind</dt>
+            <dd id="wind">--</dd>
+          </div>
+          <div>
+            <dt>Today</dt>
+            <dd id="range">--</dd>
+          </div>
+        </dl>
+      </section>
+
+      <footer class="hud-bottom">
+        <p id="updated">Awaiting coordinates</p>
+        <button type="button" class="voice-btn" id="retryBtn" hidden>Try again</button>
+        <button type="button" class="voice-btn" id="voiceBtn" hidden>Hear briefing</button>
+      </footer>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
